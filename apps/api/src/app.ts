@@ -1,0 +1,63 @@
+import cors from 'cors';
+import express, { Request, Response } from 'express';
+import { sendSuccess } from './lib/envelope';
+import { errorHandler, notFoundHandler } from './middleware/error-handler';
+import { requestIdMiddleware } from './middleware/request-id';
+import { aiRouter } from './modules/ai/ai.routes';
+import { authRouter } from './modules/auth/auth.routes';
+import {
+  assignmentsRouter,
+  deliveryProofsRouter,
+  driversRouter,
+  maintenanceRouter,
+  routesRouter,
+  trackingEventsRouter,
+  vehiclesRouter,
+} from './modules/logistics/logistics.routes';
+import { shipmentsRouter } from './modules/shipments/shipments.routes';
+
+const SERVICE_NAME = 'routesphere-api';
+
+export function createApp() {
+  const app = express();
+
+  app.use(cors());
+  app.use(express.json({ limit: '1mb' }));
+  app.use(requestIdMiddleware);
+
+  app.get('/health', (_req: Request, res: Response) => {
+    sendSuccess(res, 200, {
+      status: 'ok',
+      service: SERVICE_NAME,
+      uptimeSeconds: Math.floor(process.uptime()),
+    });
+  });
+
+  app.get('/ready', (_req: Request, res: Response) => {
+    sendSuccess(res, 200, {
+      status: 'ready',
+      service: SERVICE_NAME,
+      checks: {
+        process: 'ok',
+      },
+    });
+  });
+
+  app.use('/api/v1/auth', authRouter);
+  app.use('/api/v1/shipments', shipmentsRouter);
+  app.use('/api/v1/vehicles', vehiclesRouter);
+  app.use('/api/v1/drivers', driversRouter);
+  app.use('/api/v1/assignments', assignmentsRouter);
+  app.use('/api/v1/routes', routesRouter);
+  app.use('/api/v1/tracking-events', trackingEventsRouter);
+  app.use('/api/v1/delivery-proofs', deliveryProofsRouter);
+  app.use('/api/v1/maintenance', maintenanceRouter);
+  app.use('/api/v1/ai', aiRouter);
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return app;
+}
+
+export const app = createApp();
