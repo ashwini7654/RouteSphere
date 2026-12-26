@@ -6,7 +6,8 @@ import { logWarn } from '../../lib/logger';
 import { AuthenticatedUser } from '../../middleware/auth';
 import { AiApprovalProposal, store } from '../../repositories/store';
 import { assertSameTenant, getCallerDriverId, getDriverAssignedShipmentIds } from '../security/location-privacy';
-import { LOGISTICS_ASSIST_PROMPT_V1 } from './prompts/logistics-assist.v1';
+import { LOGISTICS_ASSIST_PROMPT_V1, PromptTemplate } from './prompts/logistics-assist.v1';
+import { LOGISTICS_ASSIST_PROMPT_V2 } from './prompts/logistics-assist.v2';
 import { MockLlmProvider, OpenAiCompatibleProvider } from './providers';
 import {
   assertSafeUserPrompt,
@@ -115,6 +116,14 @@ export interface AiAssistResponse {
   correlationId: string;
 }
 
+export function resolveLogisticsPrompt(versionOverride?: string): PromptTemplate {
+  const version = versionOverride || process.env.PROMPT_VERSION || '2.0.0';
+  if (version === '1.0.0') {
+    return LOGISTICS_ASSIST_PROMPT_V1;
+  }
+  return LOGISTICS_ASSIST_PROMPT_V2;
+}
+
 export async function runLogisticsAssist(params: {
   input: AiAssistRequest;
   user: AuthenticatedUser;
@@ -127,7 +136,7 @@ export async function runLogisticsAssist(params: {
 
   const cfg = getConfig();
   const startedAt = Date.now();
-  const prompt = LOGISTICS_ASSIST_PROMPT_V1;
+  const prompt = resolveLogisticsPrompt();
   const contextSummary = buildGroundedContext(params.user, params.input.shipmentId);
   const sanitizedQuery = redactSensitiveText(params.input.query);
   const userPrompt = prompt.buildUserPrompt({
@@ -203,11 +212,12 @@ export async function runLogisticsAssist(params: {
 
 export function getAiStatus() {
   const cfg = getConfig();
+  const activePrompt = resolveLogisticsPrompt();
   return {
     aiEnabled: cfg.aiEnabled,
     provider: cfg.aiEnabled ? cfg.aiProvider : 'mock',
     model: cfg.llmModel,
-    promptVersion: `${LOGISTICS_ASSIST_PROMPT_V1.id}@${LOGISTICS_ASSIST_PROMPT_V1.version}`,
+    promptVersion: `${activePrompt.id}@${activePrompt.version}`,
     auditCount: store.aiAuditLogs.length,
   };
 }

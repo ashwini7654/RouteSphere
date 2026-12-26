@@ -219,7 +219,7 @@ describe('RouteSphere Backend API — Assessment 02', () => {
 
     expect(aiRes.status).toBe(200);
     expect(aiRes.body.data.mode).toBe('mock-fallback');
-    expect(aiRes.body.data.promptVersion).toBe('logistics-assist@1.0.0');
+    expect(aiRes.body.data.promptVersion).toBe('logistics-assist@2.0.0');
     expect(aiRes.body.data.correlationId).toBe('req-ai-fallback-01');
     expect(store.aiAuditLogs).toHaveLength(1);
     expect(store.aiAuditLogs[0].outcome).toBe('fallback');
