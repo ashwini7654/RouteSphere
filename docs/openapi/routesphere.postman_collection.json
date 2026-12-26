@@ -1,0 +1,230 @@
+{
+  "info": {
+    "name": "RouteSphere API Collection",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Runnable Postman collection for RouteSphere Express API and Python FastAPI services."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000" },
+    { "key": "token", "value": "" },
+    { "key": "tenantId", "value": "tenant-alpha" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login (Dispatcher)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"dispatcher@routesphere.local\",\n  \"password\": \"Password123!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Current User (/me)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/v1/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shipments",
+      "item": [
+        {
+          "name": "List Shipments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/v1/shipments?page=1&pageSize=20"
+          }
+        },
+        {
+          "name": "Create Shipment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/shipments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Northstar Medical\",\n  \"origin\": \"WH-NORTH-01\",\n  \"destination\": \"SF General Depot\",\n  \"priority\": \"COLD_CHAIN\",\n  \"weightKg\": 450,\n  \"eta\": \"2026-12-27T18:00:00.000Z\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dispatch",
+      "item": [
+        {
+          "name": "Assign Driver & Vehicle (Optimistic Lock)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/dispatch/assign",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shipmentId\": \"SHP-1051\",\n  \"driverId\": \"DRV-01\",\n  \"vehicleId\": \"VEH-109\",\n  \"expectedVersion\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Scan Delayed Shipments",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/dispatch/scan-delays",
+            "body": { "mode": "raw", "raw": "{}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tracking",
+      "item": [
+        {
+          "name": "List Tracking Events",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/v1/tracking-events?shipmentId=SHP-1042"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Integrations & Webhooks",
+      "item": [
+        {
+          "name": "Geocode Address",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/integrations/geocode",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"address\": \"1001 Potrero Ave, San Francisco, CA\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Carrier Webhook (HMAC-SHA256)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Carrier-Signature", "value": "<hmac-sha256-hex>" }
+            ],
+            "url": "{{baseUrl}}/api/v1/integrations/webhooks/carrier",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"wh-evt-01\",\n  \"carrier\": \"FastFreight\",\n  \"shipmentId\": \"SHP-1042\",\n  \"status\": \"IN_TRANSIT\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "AI & HITL",
+      "item": [
+        {
+          "name": "AI Assist Query",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/ai/assist",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"Why is SHP-1045 delayed?\",\n  \"shipmentId\": \"SHP-1045\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create HITL Approval Proposal",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/ai/proposals",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actionType\": \"CANCEL_SHIPMENT\",\n  \"targetId\": \"SHP-1045\",\n  \"rationale\": \"Customer requested cancellation\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Agent Workflows",
+      "item": [
+        {
+          "name": "Start Delay Recovery Workflow",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/agent/workflows/delay-recovery",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shipmentId\": \"SHP-1045\",\n  \"idempotencyKey\": \"wf-recover-1045\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "MCP Tools",
+      "item": [
+        {
+          "name": "Discover MCP Tools",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/v1/mcp/tools"
+          }
+        },
+        {
+          "name": "Call MCP Tool (get_shipment_status)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/mcp/tools/call",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"toolName\": \"get_shipment_status\",\n  \"arguments\": { \"shipmentId\": \"SHP-1042\" }\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
