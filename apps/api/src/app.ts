@@ -1,5 +1,6 @@
 import cors from 'cors';
 import express, { Request, Response } from 'express';
+import { checkDatabaseHealth } from './db/pool';
 import { sendSuccess } from './lib/envelope';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { requestIdMiddleware } from './middleware/request-id';
@@ -33,12 +34,14 @@ export function createApp() {
     });
   });
 
-  app.get('/ready', (_req: Request, res: Response) => {
+  app.get('/ready', async (_req: Request, res: Response) => {
+    const databaseStatus = await checkDatabaseHealth();
     sendSuccess(res, 200, {
       status: 'ready',
       service: SERVICE_NAME,
       checks: {
         process: 'ok',
+        database: databaseStatus,
       },
     });
   });
