@@ -9,6 +9,8 @@ import { agentRouter } from './modules/agent/agent.routes';
 import { aiRouter } from './modules/ai/ai.routes';
 import { authRouter } from './modules/auth/auth.routes';
 import { dispatchRouter } from './modules/dispatch/dispatch.routes';
+import { integrationsRouter } from './modules/integrations/integrations.routes';
+import { mcpRouter } from './modules/mcp/mcp.routes';
 import {
   assignmentsRouter,
   deliveryProofsRouter,
@@ -68,6 +70,8 @@ export function createApp() {
   app.use('/api/v1/maintenance', maintenanceRouter);
   app.use('/api/v1/dispatch', dispatchRouter);
   app.use('/api/v1/agent', agentRouter);
+  app.use('/api/v1/integrations', integrationsRouter);
+  app.use('/api/v1/mcp', mcpRouter);
   app.use('/api/v1/ai', aiRouter);
 
   app.use(notFoundHandler);
