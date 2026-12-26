@@ -1,0 +1,21 @@
+{
+  "name": "routesphere",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RouteSphere — Fleet, Shipment, Dispatch & Real-Time Delivery Tracking Platform",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm --workspace=@routesphere/web run dev",
+    "dev:api": "npm --workspace=@routesphere/api run dev",
+    "build": "npm --workspace=@routesphere/shared run build && npm --workspace=@routesphere/api run build && npm --workspace=@routesphere/web run build",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}

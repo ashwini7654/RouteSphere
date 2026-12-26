@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Environment variables (keep secrets out of source control)
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Python virtual environments & bytecode
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Build & framework outputs
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+
+# Test coverage & logs
+coverage/
+.nyc_output/
+*.log
+npm-debug.log*
+
+# OS & editor files
+.DS_Store
+Thumbs.db
