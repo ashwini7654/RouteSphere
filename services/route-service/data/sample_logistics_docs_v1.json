@@ -1,0 +1,42 @@
+{
+  "dataset_version": "1.0.0",
+  "provenance": "Synthetic RouteSphere logistics SOPs and fleet guidelines",
+  "records": [
+    {
+      "doc_id": "DOC-001",
+      "tenant_id": "tenant-alpha",
+      "source_ref": "sop/cold-chain-v1",
+      "title": "Cold Chain Handling SOP",
+      "content": "Maintain refrigerated medical cargo between 2C and 8C during Bay Bridge transit. Verify probe telemetry every 5 minutes.",
+      "access_scope": ["DISPATCHER", "DRIVER", "FLEET_ADMIN"]
+    },
+    {
+      "doc_id": "DOC-002",
+      "tenant_id": "tenant-alpha",
+      "source_ref": "sop/dock-staging-v1",
+      "title": "Outbound Dock Staging SOP",
+      "content": "Scan pallet barcodes at BAY-04 before loading onto assigned box trucks. Confirm gross weight against vehicle payload limit.",
+      "access_scope": ["WAREHOUSE_OPERATOR", "DISPATCHER", "FLEET_ADMIN"]
+    },
+    {
+      "doc_id": "DOC-003-DUP",
+      "tenant_id": "tenant-alpha",
+      "source_ref": "sop/cold-chain-copy",
+      "title": "Cold Chain Handling SOP Duplicate",
+      "content": "Maintain refrigerated medical cargo between 2C and 8C during Bay Bridge transit. Verify probe telemetry every 5 minutes.",
+      "access_scope": ["DISPATCHER"]
+    },
+    {
+      "doc_id": "DOC-004-EMPTY",
+      "tenant_id": "tenant-alpha",
+      "source_ref": "sop/empty",
+      "title": "Empty Document",
+      "content": "   ",
+      "access_scope": ["DISPATCHER"]
+    },
+    {
+      "doc_id": "DOC-005-MALFORMED",
+      "tenant_id": "tenant-alpha"
+    }
+  ]
+}

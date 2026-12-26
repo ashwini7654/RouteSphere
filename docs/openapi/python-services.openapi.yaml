@@ -1,0 +1,100 @@
+openapi: 3.1.0
+info:
+  title: RouteSphere Python FastAPI Services (route-service & tracking-service)
+  version: 1.0.0
+  description: >
+    Companion OpenAPI specification for RouteSphere's Python domain services:
+    route-service (port 8001) and tracking-service (port 8002).
+servers:
+  - url: http://localhost:8001
+    description: Route Optimization & AI Pipeline Service
+  - url: http://localhost:8002
+    description: Real-Time GPS Tracking, ETA & Grounded AI Service
+paths:
+  /health:
+    get:
+      summary: Service liveness check
+      responses:
+        "200":
+          description: Service ok
+  /ready:
+    get:
+      summary: Service readiness check
+      responses:
+        "200":
+          description: Service ready
+  /api/v1/routes/optimize:
+    post:
+      summary: Optimize stop sequence (route-service :8001)
+      description: Haversine Nearest-Neighbor CVRPTW heuristic with capacity and time-window checks.
+      responses:
+        "200":
+          description: Ordered stops, unassigned stops, distance, duration, and limitations
+        "422":
+          description: Validation error (invalid coordinates, negative capacity, inverted windows)
+  /api/v1/pipeline/ingest:
+    post:
+      summary: Run reproducible AI knowledge ingestion pipeline (route-service :8001)
+      responses:
+        "200":
+          description: Pipeline summary metrics and processed chunks
+  /api/v1/tracking/events:
+    post:
+      summary: Ingest GPS telemetry event (tracking-service :8002)
+      responses:
+        "201":
+          description: Event stored with idempotency and out-of-order projection status
+        "422":
+          description: Impossible coordinates or negative speed
+  /api/v1/tracking/vehicles/{vehicle_id}/latest:
+    get:
+      summary: Get latest trustworthy vehicle position (tracking-service :8002)
+      parameters:
+        - name: vehicle_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Latest position projection
+        "404":
+          description: Vehicle telemetry not found
+  /api/v1/tracking/shipments/{shipment_id}/eta:
+    get:
+      summary: Compute Haversine-based shipment ETA (tracking-service :8002)
+      parameters:
+        - name: shipment_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ETA minutes, estimated arrival UTC, confidence, and status
+  /api/v1/tracking/fleet/summary:
+    get:
+      summary: Aggregated fleet telemetry summary (tracking-service :8002)
+      responses:
+        "200":
+          description: Active, delayed, average speed, and stale telemetry counts
+  /api/v1/ai/query:
+    post:
+      summary: Grounded AI Q&A (tracking-service :8002)
+      responses:
+        "200":
+          description: Grounded suggestion with evidence references and generation metrics
+        "429":
+          description: AI rate limit exceeded
+  /api/v1/ai/explain-anomaly:
+    post:
+      summary: Explain tracking anomaly with grounded evidence (tracking-service :8002)
+      responses:
+        "200":
+          description: Grounded anomaly explanation
+  /api/v1/ai/metrics:
+    get:
+      summary: AI observability metrics (tracking-service :8002)
+      responses:
+        "200":
+          description: Total requests, fallback count, tokens, and average latency

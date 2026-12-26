@@ -1,0 +1,54 @@
+groups:
+  - name: routesphere-slo-and-ai-alerts
+    rules:
+      - alert: HighApiErrorRate
+        expr: |
+          (
+            rate(routesphere_http_errors_total[5m])
+            / clamp_min(rate(routesphere_http_requests_total[5m]), 1)
+          ) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "RouteSphere API 5xx error rate exceeds 5%"
+
+      - alert: ElevatedAiLatency
+        expr: |
+          (
+            rate(routesphere_ai_latency_ms_sum[5m])
+            / clamp_min(rate(routesphere_ai_requests_total[5m]), 1)
+          ) > 2000
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Average AI response latency exceeds 2000ms"
+
+      - alert: FrequentAiFallbackRate
+        expr: |
+          (
+            rate(routesphere_ai_fallbacks_total[5m])
+            / clamp_min(rate(routesphere_ai_requests_total[5m]), 1)
+          ) > 0.20
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "AI provider fallback rate exceeds 20%"
+
+      - alert: AiTokenBudgetThresholdExceeded
+        expr: increase(routesphere_ai_tokens_total[1h]) > 500000
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Hourly AI token usage exceeded 500k budget threshold"
+
+      - alert: DispatchFailedJobsBacklog
+        expr: routesphere_dispatch_failed_jobs_depth > 10
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Dispatch dead-letter queue backlog exceeds 10 pending jobs"

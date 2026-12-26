@@ -1,0 +1,91 @@
+name: RouteSphere CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Web (Next.js)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npm --workspace=@routesphere/shared run build
+      - run: npm --workspace=@routesphere/web run lint
+      - run: npm --workspace=@routesphere/web run test
+      - run: npm --workspace=@routesphere/web run build
+
+  api:
+    name: API (Express + TypeScript)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npm --workspace=@routesphere/shared run build
+      - run: npm --workspace=@routesphere/api run lint
+      - run: npm --workspace=@routesphere/api run test
+      - run: npm --workspace=@routesphere/api run build
+
+  python-services:
+    name: Python FastAPI Services
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test route-service
+        working-directory: services/route-service
+        run: |
+          pip install -r requirements.txt
+          pytest -v
+      - name: Test tracking-service
+        working-directory: services/tracking-service
+        run: |
+          pip install -r requirements.txt
+          pytest -v
+
+  docker-validate:
+    name: Docker Compose & Image Build Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose configuration
+        run: docker compose -f infra/docker-compose.yml config -q
+      - name: Build service images
+        run: docker compose -f infra/docker-compose.yml build api route-service tracking-service
+
+  security-scan:
+    name: Security & Secret Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci --ignore-scripts
+      - name: Audit npm dependencies (high+)
+        run: npm audit --audit-level=high
+        continue-on-error: true
+      - name: Ensure no .env files are tracked in Git
+        run: |
+          TRACKED_ENV=$(git ls-files '*.env' '**/.env' ':!*.env.example' ':!**/.env.example')
+          if [ -n "$TRACKED_ENV" ]; then
+            echo "Error: tracked .env files detected: $TRACKED_ENV"
+            exit 1
+          fi

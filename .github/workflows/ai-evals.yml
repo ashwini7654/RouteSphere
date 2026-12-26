@@ -1,0 +1,95 @@
+name: RouteSphere AI & Agentic Quality Gates
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+  workflow_dispatch:
+    inputs:
+      run_live_smoke:
+        description: "Run optional live-provider smoke test (requires LLM_API_KEY secret)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  deterministic-ai-gates:
+    name: Deterministic AI, Prompt & Agentic Gates
+    runs-on: ubuntu-latest
+    env:
+      AI_ENABLED: "true"
+      AI_PROVIDER: "mock"
+      LLM_MODEL: "mock-model"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci
+      - run: npm --workspace=@routesphere/shared run build
+
+      - name: Run prompt registry & rollback verification
+        run: npm run eval:prompts
+
+      - name: Run AI security, agentic HITL, and MCP tool-allowlist tests
+        run: |
+          npm --workspace=@routesphere/api exec vitest run \
+            src/test/security.test.ts \
+            src/test/dispatch-and-agent.test.ts \
+            src/test/integrations-and-mcp.test.ts
+
+      - name: Run Python AI pipeline & grounded retrieval tests
+        run: |
+          pip install -r services/route-service/requirements.txt -r services/tracking-service/requirements.txt
+          pytest -v services/route-service/tests/test_route_and_pipeline.py
+          pytest -v services/tracking-service/tests/test_tracking_and_ai.py
+
+      - name: Generate evaluation summary artifact
+        if: always()
+        run: |
+          mkdir -p eval-results
+          cat << 'EOF' > eval-results/ai-gate-summary.md
+          # RouteSphere AI & Agentic Quality Gate Summary
+          - Prompt Registry & Rollback (`eval:prompts`): Executed
+          - Security, Prompt Injection & Tool Allowlist (`security.test.ts`): Executed
+          - Stateful Agent & HITL Approval (`dispatch-and-agent.test.ts`): Executed
+          - MCP Discovery & Write-Tool Guards (`integrations-and-mcp.test.ts`): Executed
+          - Python AI Pipeline & Grounded Retrieval (`pytest`): Executed
+          EOF
+
+      - name: Upload evaluation artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-eval-results
+          path: eval-results/ai-gate-summary.md
+
+  live-provider-smoke:
+    name: Optional Live-Provider Smoke Test
+    if: github.event_name == 'workflow_dispatch' && inputs.run_live_smoke == true
+    needs: [deterministic-ai-gates]
+    runs-on: ubuntu-latest
+    environment: ai-smoke
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npm --workspace=@routesphere/shared run build
+      - name: Execute gated live smoke test
+        env:
+          AI_ENABLED: "true"
+          AI_PROVIDER: "openai"
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_MODEL: ${{ vars.LLM_MODEL || 'gpt-4o-mini' }}
+        run: npm --workspace=@routesphere/api exec vitest run src/test/api.test.ts

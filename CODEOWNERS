@@ -1,0 +1,14 @@
+# ==============================================================================
+# RouteSphere CODEOWNERS
+# ==============================================================================
+
+# AI, Prompt, Agent & MCP Boundaries require explicit review
+/apps/api/src/services/ai/                  @routesphere-ai-reviewers @routesphere-security
+/apps/api/src/services/agent/               @routesphere-ai-reviewers @routesphere-backend
+/apps/api/src/services/mcp/                 @routesphere-ai-reviewers @routesphere-security
+/services/tracking-service/app/ai/          @routesphere-ai-reviewers @routesphere-python
+/services/route-service/app/pipeline/       @routesphere-ai-reviewers @routesphere-python
+
+# Core Database & Security
+/infra/db/                                  @routesphere-backend @routesphere-security
+/apps/api/src/services/security/            @routesphere-security

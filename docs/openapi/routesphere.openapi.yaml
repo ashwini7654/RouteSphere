@@ -1,0 +1,452 @@
+openapi: 3.1.0
+info:
+  title: RouteSphere Core Business & AI Orchestration API
+  version: 1.0.0
+  description: >
+    Express.js REST API for RouteSphere fleet, shipment, dispatch, integrations,
+    and AI/agentic/MCP orchestration. All endpoints propagate X-Request-Id and
+    return standard @routesphere/shared envelopes.
+servers:
+  - url: http://localhost:4000
+    description: Local Development API
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    carrierHmac:
+      type: apiKey
+      in: header
+      name: X-Carrier-Signature
+  schemas:
+    ApiMeta:
+      type: object
+      required: [requestId, timestamp]
+      properties:
+        requestId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        version:
+          type: string
+          example: v1
+    ApiErrorResponse:
+      type: object
+      required: [success, error, meta]
+      properties:
+        success:
+          type: boolean
+          const: false
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              example: VALIDATION_ERROR
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                  issue:
+                    type: string
+        meta:
+          $ref: "#/components/schemas/ApiMeta"
+  responses:
+    BadRequest:
+      description: Validation or unsafe input error (400)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+    Unauthorized:
+      description: Missing, invalid, or expired credentials (401)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+    Forbidden:
+      description: Role, tenant, or approval boundary violation (403)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+    NotFound:
+      description: Resource not found (404)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+    Conflict:
+      description: Invalid state transition or optimistic-lock conflict (409)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+    RateLimited:
+      description: Rate limit exceeded (429, includes Retry-After header)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+    BadGateway:
+      description: Upstream provider or tool output validation failure (502)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+    GatewayTimeout:
+      description: Upstream provider timeout (504)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+paths:
+  /health:
+    get:
+      security: []
+      summary: Liveness check
+      responses:
+        "200":
+          description: Service alive
+  /ready:
+    get:
+      security: []
+      summary: Readiness check (process and PostgreSQL/fallback status)
+      responses:
+        "200":
+          description: Service ready
+  /api/v1/auth/register:
+    post:
+      security: []
+      summary: Register a user with role and tenantId
+      responses:
+        "201":
+          description: Registered with JWT access and refresh tokens
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /api/v1/auth/login:
+    post:
+      security: []
+      summary: Authenticate user and issue JWT pair
+      responses:
+        "200":
+          description: Authenticated
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/auth/refresh:
+    post:
+      security: []
+      summary: Rotate refresh token and issue new access token
+      responses:
+        "200":
+          description: Token rotated
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/auth/logout:
+    post:
+      security: []
+      summary: Revoke refresh token
+      responses:
+        "200":
+          description: Logged out
+  /api/v1/auth/me:
+    get:
+      summary: Get current authenticated user profile
+      responses:
+        "200":
+          description: Profile returned
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/shipments:
+    get:
+      summary: List tenant- and role-scoped shipments with pagination and filters
+      responses:
+        "200":
+          description: Paginated shipments
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      summary: Create shipment (DISPATCHER, WAREHOUSE_OPERATOR, FLEET_ADMIN)
+      responses:
+        "201":
+          description: Shipment created
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/shipments/{id}:
+    get:
+      summary: Get shipment by ID (enforces tenant & customer/driver ownership)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Shipment details
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/shipments/{id}/status:
+    patch:
+      summary: Transition shipment status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Status updated
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/dispatch/assign:
+    post:
+      summary: Assign driver and vehicle with optimistic locking (expectedVersion)
+      responses:
+        "201":
+          description: Assignment created
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/v1/dispatch/shipments/{id}/transition:
+    post:
+      summary: Strict dispatch state-machine transition (returns 409 on invalid edge)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Transitioned
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/v1/dispatch/scan-delays:
+    post:
+      summary: Scan overdue shipments and emit SHIPMENT_DELAYED events
+      responses:
+        "200":
+          description: Scan completed
+  /api/v1/dispatch/events:
+    post:
+      summary: Process idempotent dispatch event (keyed by idempotencyKey)
+      responses:
+        "200":
+          description: Processed or deduplicated
+        "202":
+          description: Exhausted retries and queued in failed-jobs DLQ
+  /api/v1/dispatch/failed-jobs:
+    get:
+      summary: List dead-lettered dispatch jobs
+      responses:
+        "200":
+          description: Failed jobs list
+  /api/v1/dispatch/failed-jobs/{id}/retry:
+    post:
+      summary: Retry a dead-lettered dispatch job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Job recovered
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/vehicles:
+    get:
+      summary: List tenant vehicles
+      responses:
+        "200":
+          description: Vehicle list
+  /api/v1/drivers:
+    get:
+      summary: List tenant drivers
+      responses:
+        "200":
+          description: Driver list
+  /api/v1/assignments:
+    get:
+      summary: List role-scoped assignments
+      responses:
+        "200":
+          description: Assignments list
+  /api/v1/routes:
+    get:
+      summary: List tenant routes
+      responses:
+        "200":
+          description: Routes list
+  /api/v1/tracking-events:
+    get:
+      summary: List tracking events (raw coordinates redacted for CUSTOMER/WAREHOUSE_OPERATOR)
+      responses:
+        "200":
+          description: Tracking events
+    post:
+      summary: Ingest tracking event
+      responses:
+        "201":
+          description: Event recorded
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /api/v1/delivery-proofs:
+    post:
+      summary: Capture proof of delivery
+      responses:
+        "201":
+          description: POD captured
+  /api/v1/maintenance:
+    get:
+      summary: List vehicle maintenance records
+      responses:
+        "200":
+          description: Maintenance records
+  /api/v1/integrations/geocode:
+    post:
+      summary: Geocode address via sandbox maps adapter
+      responses:
+        "200":
+          description: Coordinates returned
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "504":
+          $ref: "#/components/responses/GatewayTimeout"
+  /api/v1/integrations/notifications/send:
+    post:
+      summary: Send notification with bounded retries
+      responses:
+        "200":
+          description: Notification sent
+        "502":
+          $ref: "#/components/responses/BadGateway"
+  /api/v1/integrations/labels:
+    post:
+      summary: Generate shipping label idempotently (keyed by idempotencyKey)
+      responses:
+        "201":
+          description: Label created
+        "200":
+          description: Deduplicated existing label returned
+  /api/v1/integrations/webhooks/carrier:
+    post:
+      security:
+        - carrierHmac: []
+      summary: Receive carrier webhook authenticated by HMAC-SHA256 signature
+      responses:
+        "200":
+          description: Webhook verified and processed
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/ai/status:
+    get:
+      summary: Get active AI provider, model, prompt version, and audit count
+      responses:
+        "200":
+          description: AI status returned
+  /api/v1/ai/assist:
+    post:
+      summary: Grounded AI logistics assistant (rate-limited, prompt-injection guarded)
+      responses:
+        "200":
+          description: Grounded response with promptVersion and correlationId
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /api/v1/ai/proposals:
+    get:
+      summary: List HITL approval proposals
+      responses:
+        "200":
+          description: Proposals list
+    post:
+      summary: Propose a consequential action requiring HITL approval
+      responses:
+        "201":
+          description: Proposal created in PENDING_APPROVAL state
+  /api/v1/ai/proposals/{id}/approve:
+    post:
+      summary: Approve or reject a consequential AI proposal (DISPATCHER, FLEET_ADMIN)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Decision recorded
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/agent/workflows/delay-recovery:
+    post:
+      summary: Start stateful delay-recovery agent workflow (pauses at AWAIT_HITL_APPROVAL)
+      responses:
+        "201":
+          description: Workflow started and checkpointed
+  /api/v1/agent/workflows/{runId}:
+    get:
+      summary: Inspect checkpointed agent workflow state
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Workflow state
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/agent/workflows/{runId}/approve:
+    post:
+      summary: Approve or reject checkpointed agent workflow to resume idempotent execution
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Workflow resumed and completed/escalated
+  /api/v1/mcp/tools:
+    get:
+      summary: Discover registered MCP tools, JSON Schemas, modes, and role scopes
+      responses:
+        "200":
+          description: Tool descriptors
+  /api/v1/mcp/tools/call:
+    post:
+      summary: Execute a scoped MCP tool (WRITE tools require userApproved=true & idempotencyKey)
+      responses:
+        "200":
+          description: Validated tool output
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "502":
+          $ref: "#/components/responses/BadGateway"

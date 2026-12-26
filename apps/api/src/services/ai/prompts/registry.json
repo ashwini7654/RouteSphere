@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "1.0.0",
+  "activeEnvironmentConfig": {
+    "defaultPromptVersion": "2.0.0",
+    "rollbackEnvVar": "PROMPT_VERSION",
+    "secretsSeparated": true
+  },
+  "artifacts": [
+    {
+      "id": "logistics-assist",
+      "kind": "prompt",
+      "version": "1.0.0",
+      "status": "approved",
+      "owner": "@routesphere-ai-reviewers",
+      "rationale": "Initial grounded logistics assistant prompt with JSON output contract.",
+      "file": "apps/api/src/services/ai/prompts/logistics-assist.v1.ts"
+    },
+    {
+      "id": "logistics-assist",
+      "kind": "prompt",
+      "version": "2.0.0",
+      "status": "approved",
+      "owner": "@routesphere-ai-reviewers",
+      "rationale": "Added explicit anti-hallucination refusal rule and role-scoped operational recommendation guidance.",
+      "beforeAfterDiff": "v1.0.0 returned basic summary JSON; v2.0.0 enforces explicit refusal when grounded context is missing and tailors recommendations to caller role.",
+      "file": "apps/api/src/services/ai/prompts/logistics-assist.v2.ts"
+    },
+    {
+      "id": "delay-recovery-agent",
+      "kind": "agent",
+      "version": "1.0.0",
+      "status": "approved",
+      "owner": "@routesphere-ai-reviewers",
+      "rationale": "Bounded 6-node delay recovery graph with HITL checkpointing.",
+      "file": "apps/api/src/services/agent/workflow.ts"
+    },
+    {
+      "id": "mcp-tool-registry",
+      "kind": "tool-definitions",
+      "version": "1.0.0",
+      "status": "approved",
+      "owner": "@routesphere-security",
+      "rationale": "Scoped READ_ONLY and WRITE tools with Zod validation and compensating actions.",
+      "file": "apps/api/src/services/mcp/registry.ts"
+    }
+  ]
+}

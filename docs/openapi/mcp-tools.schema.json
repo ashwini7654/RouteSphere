@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "registryVersion": "1.0.0",
+  "tools": [
+    {
+      "name": "get_shipment_status",
+      "description": "Read-only lookup of a shipment status and ETA within caller tenant/role scope.",
+      "mode": "READ_ONLY",
+      "requiresApproval": false,
+      "allowedRoles": ["DISPATCHER", "DRIVER", "WAREHOUSE_OPERATOR", "CUSTOMER", "FLEET_ADMIN"],
+      "timeoutMs": 2000,
+      "compensatingAction": null,
+      "inputSchema": {
+        "type": "object",
+        "required": ["shipmentId"],
+        "properties": {
+          "shipmentId": { "type": "string", "minLength": 1 }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "geocode_address",
+      "description": "Read-only address geocoding via the sandbox maps adapter.",
+      "mode": "READ_ONLY",
+      "requiresApproval": false,
+      "allowedRoles": ["DISPATCHER", "DRIVER", "WAREHOUSE_OPERATOR", "FLEET_ADMIN"],
+      "timeoutMs": 2500,
+      "compensatingAction": null,
+      "inputSchema": {
+        "type": "object",
+        "required": ["address"],
+        "properties": {
+          "address": { "type": "string", "minLength": 3 }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "send_customer_notification",
+      "description": "Write action: send a shipment notification to a recipient (requires approval & idempotency key).",
+      "mode": "WRITE",
+      "requiresApproval": true,
+      "allowedRoles": ["DISPATCHER", "FLEET_ADMIN"],
+      "timeoutMs": 3000,
+      "compensatingAction": "LOG_NOTIFICATION_FAILURE_OR_FALLBACK_CHANNEL",
+      "inputSchema": {
+        "type": "object",
+        "required": ["channel", "recipient", "message"],
+        "properties": {
+          "channel": { "type": "string", "enum": ["EMAIL", "SMS"] },
+          "recipient": { "type": "string", "minLength": 3 },
+          "message": { "type": "string", "minLength": 1, "maxLength": 300 }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "generate_shipping_label",
+      "description": "Write action: generate an idempotent shipping label for a shipment (requires approval & idempotency key).",
+      "mode": "WRITE",
+      "requiresApproval": true,
+      "allowedRoles": ["DISPATCHER", "WAREHOUSE_OPERATOR", "FLEET_ADMIN"],
+      "timeoutMs": 3000,
+      "compensatingAction": "VOID_SHIPPING_LABEL",
+      "inputSchema": {
+        "type": "object",
+        "required": ["shipmentId"],
+        "properties": {
+          "shipmentId": { "type": "string", "minLength": 1 }
+        },
+        "additionalProperties": false
+      }
+    }
+  ]
+}
