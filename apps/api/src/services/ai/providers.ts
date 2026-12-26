@@ -5,6 +5,23 @@ export class MockLlmProvider implements LlmProvider {
 
   async complete(input: LlmCompletionInput): Promise<LlmCompletionResult> {
     const lower = input.userPrompt.toLowerCase();
+
+    if (lower.includes('no authorized shipment matched')) {
+      const refusalPayload = {
+        answer:
+          'I cannot provide details for that shipment because no authorized record was found in your scope.',
+        confidence: 'LOW',
+        referencedIds: [],
+      };
+      const rawText = JSON.stringify(refusalPayload);
+      return {
+        rawText,
+        tokenEstimate: Math.ceil((input.userPrompt.length + rawText.length) / 4),
+        provider: this.name,
+        model: input.model || 'mock-model',
+      };
+    }
+
     const isDelayQuery =
       lower.includes('delay') || lower.includes('1045') || lower.includes('90425');
 

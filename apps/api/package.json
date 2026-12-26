@@ -10,6 +10,7 @@
     "lint": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "eval:prompts": "vitest run src/test/prompt-registry.test.ts",
+    "eval:harness": "vitest run src/test/eval-harness.test.ts",
     "db:migrate": "tsx src/db/migrate.ts"
   },
   "dependencies": {
