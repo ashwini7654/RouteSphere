@@ -5,8 +5,10 @@ import { sendSuccess } from './lib/envelope';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { createRateLimiter } from './middleware/rate-limit';
 import { requestIdMiddleware } from './middleware/request-id';
+import { agentRouter } from './modules/agent/agent.routes';
 import { aiRouter } from './modules/ai/ai.routes';
 import { authRouter } from './modules/auth/auth.routes';
+import { dispatchRouter } from './modules/dispatch/dispatch.routes';
 import {
   assignmentsRouter,
   deliveryProofsRouter,
@@ -64,6 +66,8 @@ export function createApp() {
   app.use('/api/v1/tracking-events', trackingEventsRouter);
   app.use('/api/v1/delivery-proofs', deliveryProofsRouter);
   app.use('/api/v1/maintenance', maintenanceRouter);
+  app.use('/api/v1/dispatch', dispatchRouter);
+  app.use('/api/v1/agent', agentRouter);
   app.use('/api/v1/ai', aiRouter);
 
   app.use(notFoundHandler);
