@@ -11,6 +11,7 @@ import { authRouter } from './modules/auth/auth.routes';
 import { dispatchRouter } from './modules/dispatch/dispatch.routes';
 import { integrationsRouter } from './modules/integrations/integrations.routes';
 import { mcpRouter } from './modules/mcp/mcp.routes';
+import { metricsCollector } from './services/metrics/prometheus';
 import {
   assignmentsRouter,
   deliveryProofsRouter,
@@ -57,6 +58,11 @@ export function createApp() {
         database: databaseStatus,
       },
     });
+  });
+
+  app.get('/metrics', (_req: Request, res: Response) => {
+    res.setHeader('Content-Type', 'text/plain; version=0.0.4; charset=utf-8');
+    res.status(200).send(metricsCollector.renderPrometheusText());
   });
 
   app.use('/api/v1/auth', authRouter);

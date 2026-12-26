@@ -32,6 +32,12 @@ describe('RouteSphere Backend API — Assessment 02', () => {
     const readyRes = await request(app).get('/ready');
     expect(readyRes.status).toBe(200);
     expect(readyRes.body.data.status).toBe('ready');
+
+    const metricsRes = await request(app).get('/metrics');
+    expect(metricsRes.status).toBe(200);
+    expect(metricsRes.text).toContain('routesphere_http_requests_total');
+    expect(metricsRes.text).toContain('routesphere_ai_requests_total');
+    expect(metricsRes.text).toContain('routesphere_dispatch_failed_jobs_depth');
   });
 
   it('supports auth register, login, refresh rotation, logout, and /me', async () => {

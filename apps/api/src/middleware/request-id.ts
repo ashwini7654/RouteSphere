@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { NextFunction, Request, Response } from 'express';
 import { logInfo } from '../lib/logger';
+import { metricsCollector } from '../services/metrics/prometheus';
 
 export function requestIdMiddleware(
   req: Request,
@@ -14,12 +15,14 @@ export function requestIdMiddleware(
 
   const startedAt = Date.now();
   res.on('finish', () => {
+    const durationMs = Date.now() - startedAt;
+    metricsCollector.recordHttp(res.statusCode, durationMs);
     logInfo('http_request', {
       requestId,
       method: req.method,
       path: req.originalUrl,
       statusCode: res.statusCode,
-      durationMs: Date.now() - startedAt,
+      durationMs,
     });
   });
 
