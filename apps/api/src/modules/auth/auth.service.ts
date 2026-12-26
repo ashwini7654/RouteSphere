@@ -11,6 +11,7 @@ export interface AuthTokenPair {
   refreshToken: string;
   user: {
     id: string;
+    tenantId: string;
     name: string;
     email: string;
     role: UserRole;
@@ -21,6 +22,7 @@ function issueTokenPair(user: UserRecord): AuthTokenPair {
   const cfg = getConfig();
   const payload = {
     sub: user.id,
+    tenantId: user.tenantId,
     email: user.email,
     name: user.name,
     role: user.role,
@@ -40,6 +42,7 @@ function issueTokenPair(user: UserRecord): AuthTokenPair {
     refreshToken,
     user: {
       id: user.id,
+      tenantId: user.tenantId,
       name: user.name,
       email: user.email,
       role: user.role,
@@ -52,6 +55,7 @@ export async function registerUser(input: {
   email: string;
   password: string;
   role: UserRole;
+  tenantId?: string;
 }): Promise<AuthTokenPair> {
   const existing = store.users.find(
     (u) => u.email.toLowerCase() === input.email.toLowerCase()
@@ -63,6 +67,7 @@ export async function registerUser(input: {
   const passwordHash = await bcrypt.hash(input.password, 8);
   const newUser: UserRecord = {
     id: `USR-${String(store.users.length + 1).padStart(3, '0')}`,
+    tenantId: input.tenantId || 'tenant-alpha',
     name: input.name,
     email: input.email.toLowerCase(),
     passwordHash,
@@ -133,6 +138,7 @@ export function getUserProfile(userId: string) {
   }
   return {
     id: user.id,
+    tenantId: user.tenantId,
     name: user.name,
     email: user.email,
     role: user.role,

@@ -11,6 +11,7 @@ export const SHIPMENT_STATUSES = [
 
 export const createShipmentSchema = z.object({
   customerName: z.string().trim().min(2, 'Customer name is required.'),
+  customerEmail: z.string().trim().email().optional(),
   origin: z.string().trim().min(2, 'Origin is required.'),
   destination: z.string().trim().min(2, 'Destination is required.'),
   priority: z.enum(['STANDARD', 'EXPRESS', 'COLD_CHAIN']).default('STANDARD'),

@@ -14,6 +14,7 @@ export const registerSchema = z.object({
   email: z.string().trim().email('Valid email address is required.'),
   password: z.string().min(8, 'Password must be at least 8 characters.'),
   role: z.enum(USER_ROLES).default(UserRole.CUSTOMER),
+  tenantId: z.string().trim().min(2).default('tenant-alpha'),
 });
 
 export const loginSchema = z.object({

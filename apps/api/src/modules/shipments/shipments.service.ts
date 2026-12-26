@@ -1,5 +1,12 @@
+import { UserRole } from '@routesphere/shared';
 import { AppError } from '../../lib/envelope';
+import { AuthenticatedUser } from '../../middleware/auth';
 import { ShipmentRecord, ShipmentStatus, store } from '../../repositories/store';
+import {
+  assertSameTenant,
+  getCallerDriverId,
+  getDriverAssignedShipmentIds,
+} from '../../services/security/location-privacy';
 
 const VALID_TRANSITIONS: Record<ShipmentStatus, ShipmentStatus[]> = {
   CREATED: ['STAGED', 'CANCELLED'],
@@ -10,15 +17,61 @@ const VALID_TRANSITIONS: Record<ShipmentStatus, ShipmentStatus[]> = {
   CANCELLED: [],
 };
 
-export function listShipments(query: {
-  page: number;
-  pageSize: number;
-  status?: ShipmentStatus;
-  priority?: 'STANDARD' | 'EXPRESS' | 'COLD_CHAIN';
-  search?: string;
-}) {
+function assertShipmentAccess(user: AuthenticatedUser, shipment: ShipmentRecord): void {
+  assertSameTenant(user, shipment.tenantId);
+
+  if (user.role === UserRole.CUSTOMER) {
+    if (shipment.customerEmail.toLowerCase() !== user.email.toLowerCase()) {
+      throw new AppError(
+        403,
+        'FORBIDDEN',
+        'Customers may only view their own shipments.'
+      );
+    }
+  }
+
+  if (user.role === UserRole.DRIVER) {
+    const driverId = getCallerDriverId(user);
+    const assigned = driverId
+      ? getDriverAssignedShipmentIds(user.tenantId, driverId)
+      : new Set<string>();
+    if (!assigned.has(shipment.id)) {
+      throw new AppError(
+        403,
+        'FORBIDDEN',
+        'Drivers may only access shipments assigned to them.'
+      );
+    }
+  }
+}
+
+export function listShipments(
+  user: AuthenticatedUser,
+  query: {
+    page: number;
+    pageSize: number;
+    status?: ShipmentStatus;
+    priority?: 'STANDARD' | 'EXPRESS' | 'COLD_CHAIN';
+    search?: string;
+  }
+) {
   const q = query.search?.toLowerCase();
+  const driverId = user.role === UserRole.DRIVER ? getCallerDriverId(user) : null;
+  const driverShipments = driverId
+    ? getDriverAssignedShipmentIds(user.tenantId, driverId)
+    : null;
+
   const filtered = store.shipments.filter((s) => {
+    if (s.tenantId !== user.tenantId) return false;
+    if (
+      user.role === UserRole.CUSTOMER &&
+      s.customerEmail.toLowerCase() !== user.email.toLowerCase()
+    ) {
+      return false;
+    }
+    if (user.role === UserRole.DRIVER && (!driverShipments || !driverShipments.has(s.id))) {
+      return false;
+    }
     if (query.status && s.status !== query.status) return false;
     if (query.priority && s.priority !== query.priority) return false;
     if (
@@ -48,28 +101,35 @@ export function listShipments(query: {
   };
 }
 
-export function getShipmentById(id: string): ShipmentRecord {
+export function getShipmentById(user: AuthenticatedUser, id: string): ShipmentRecord {
   const shipment = store.shipments.find((s) => s.id === id);
   if (!shipment) {
     throw new AppError(404, 'SHIPMENT_NOT_FOUND', `Shipment ${id} was not found.`);
   }
+  assertShipmentAccess(user, shipment);
   return shipment;
 }
 
-export function createShipment(input: {
-  customerName: string;
-  origin: string;
-  destination: string;
-  priority: 'STANDARD' | 'EXPRESS' | 'COLD_CHAIN';
-  weightKg: number;
-  eta: string;
-}): ShipmentRecord {
+export function createShipment(
+  user: AuthenticatedUser,
+  input: {
+    customerName: string;
+    customerEmail?: string;
+    origin: string;
+    destination: string;
+    priority: 'STANDARD' | 'EXPRESS' | 'COLD_CHAIN';
+    weightKg: number;
+    eta: string;
+  }
+): ShipmentRecord {
   const now = new Date().toISOString();
   const nextNum = 1052 + store.shipments.length;
   const record: ShipmentRecord = {
     id: `SHP-${nextNum}`,
+    tenantId: user.tenantId,
     trackingId: `TRK-${90440 + store.shipments.length}`,
     customerName: input.customerName,
+    customerEmail: input.customerEmail || 'customer@routesphere.local',
     origin: input.origin,
     destination: input.destination,
     status: 'CREATED',
@@ -84,6 +144,7 @@ export function createShipment(input: {
 }
 
 export function updateShipment(
+  user: AuthenticatedUser,
   id: string,
   patch: Partial<
     Pick<
@@ -92,17 +153,29 @@ export function updateShipment(
     >
   >
 ): ShipmentRecord {
-  const shipment = getShipmentById(id);
+  const shipment = getShipmentById(user, id);
   Object.assign(shipment, patch, { updatedAt: new Date().toISOString() });
   return shipment;
 }
 
 export function transitionShipmentStatus(
+  user: AuthenticatedUser,
   id: string,
   nextStatus: ShipmentStatus
 ): ShipmentRecord {
-  const shipment = getShipmentById(id);
+  const shipment = getShipmentById(user, id);
   if (shipment.status === nextStatus) return shipment;
+
+  if (
+    user.role === UserRole.WAREHOUSE_OPERATOR &&
+    !['CREATED', 'STAGED', 'IN_TRANSIT'].includes(nextStatus)
+  ) {
+    throw new AppError(
+      403,
+      'FORBIDDEN',
+      'Warehouse operators may only update staging/handoff statuses.'
+    );
+  }
 
   const allowed = VALID_TRANSITIONS[shipment.status];
   if (!allowed.includes(nextStatus)) {
@@ -118,10 +191,8 @@ export function transitionShipmentStatus(
   return shipment;
 }
 
-export function deleteShipment(id: string): void {
-  const index = store.shipments.findIndex((s) => s.id === id);
-  if (index === -1) {
-    throw new AppError(404, 'SHIPMENT_NOT_FOUND', `Shipment ${id} was not found.`);
-  }
+export function deleteShipment(user: AuthenticatedUser, id: string): void {
+  const shipment = getShipmentById(user, id);
+  const index = store.shipments.findIndex((s) => s.id === shipment.id);
   store.shipments.splice(index, 1);
 }

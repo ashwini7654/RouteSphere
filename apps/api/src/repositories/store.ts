@@ -3,6 +3,7 @@ import { UserRole } from '@routesphere/shared';
 
 export interface UserRecord {
   id: string;
+  tenantId: string;
   name: string;
   email: string;
   passwordHash: string;
@@ -20,8 +21,10 @@ export type ShipmentStatus =
 
 export interface ShipmentRecord {
   id: string;
+  tenantId: string;
   trackingId: string;
   customerName: string;
+  customerEmail: string;
   origin: string;
   destination: string;
   status: ShipmentStatus;
@@ -34,6 +37,7 @@ export interface ShipmentRecord {
 
 export interface VehicleRecord {
   id: string;
+  tenantId: string;
   plateNumber: string;
   type: 'VAN' | 'BOX_TRUCK' | 'REFRIGERATED';
   capacityKg: number;
@@ -42,6 +46,8 @@ export interface VehicleRecord {
 
 export interface DriverRecord {
   id: string;
+  tenantId: string;
+  userId: string | null;
   name: string;
   licenseNumber: string;
   phone: string;
@@ -51,6 +57,7 @@ export interface DriverRecord {
 
 export interface AssignmentRecord {
   id: string;
+  tenantId: string;
   shipmentId: string;
   driverId: string;
   vehicleId: string;
@@ -60,6 +67,7 @@ export interface AssignmentRecord {
 
 export interface RouteRecord {
   id: string;
+  tenantId: string;
   code: string;
   vehicleId: string;
   driverId: string;
@@ -70,6 +78,7 @@ export interface RouteRecord {
 
 export interface TrackingEventRecord {
   id: string;
+  tenantId: string;
   shipmentId: string;
   vehicleId: string;
   lat: number;
@@ -81,6 +90,7 @@ export interface TrackingEventRecord {
 
 export interface DeliveryProofRecord {
   id: string;
+  tenantId: string;
   shipmentId: string;
   driverId: string;
   recipientName: string;
@@ -92,11 +102,26 @@ export interface DeliveryProofRecord {
 
 export interface MaintenanceRecord {
   id: string;
+  tenantId: string;
   vehicleId: string;
   type: 'ROUTINE' | 'REPAIR' | 'INSPECTION';
   description: string;
   status: 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED';
   scheduledDate: string;
+}
+
+export interface AiApprovalProposal {
+  id: string;
+  tenantId: string;
+  proposedByUserId: string;
+  proposedByRole: UserRole;
+  actionType: 'CANCEL_SHIPMENT' | 'REASSIGN_ROUTE';
+  targetId: string;
+  rationale: string;
+  status: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
+  approvedByUserId: string | null;
+  approvedAt: string | null;
+  createdAt: string;
 }
 
 export interface AiAuditMetadata {
@@ -124,6 +149,7 @@ export interface DataStore {
   deliveryProofs: DeliveryProofRecord[];
   maintenanceRecords: MaintenanceRecord[];
   aiAuditLogs: AiAuditMetadata[];
+  aiApprovalProposals: AiApprovalProposal[];
 }
 
 const DEFAULT_DEMO_PASSWORD_HASH = bcrypt.hashSync('Password123!', 8);
@@ -133,6 +159,7 @@ function createSeedStore(): DataStore {
     users: [
       {
         id: 'USR-001',
+        tenantId: 'tenant-alpha',
         name: 'Alex Morgan',
         email: 'dispatcher@routesphere.local',
         passwordHash: DEFAULT_DEMO_PASSWORD_HASH,
@@ -141,6 +168,7 @@ function createSeedStore(): DataStore {
       },
       {
         id: 'USR-002',
+        tenantId: 'tenant-alpha',
         name: 'Elena Vance',
         email: 'driver@routesphere.local',
         passwordHash: DEFAULT_DEMO_PASSWORD_HASH,
@@ -149,6 +177,7 @@ function createSeedStore(): DataStore {
       },
       {
         id: 'USR-003',
+        tenantId: 'tenant-alpha',
         name: 'Sam Patel',
         email: 'admin@routesphere.local',
         passwordHash: DEFAULT_DEMO_PASSWORD_HASH,
@@ -157,10 +186,29 @@ function createSeedStore(): DataStore {
       },
       {
         id: 'USR-004',
+        tenantId: 'tenant-alpha',
         name: 'Jordan Lee',
         email: 'customer@routesphere.local',
         passwordHash: DEFAULT_DEMO_PASSWORD_HASH,
         role: UserRole.CUSTOMER,
+        createdAt: '2026-12-20T10:00:00.000Z',
+      },
+      {
+        id: 'USR-005',
+        tenantId: 'tenant-alpha',
+        name: 'Devon Brooks',
+        email: 'warehouse@routesphere.local',
+        passwordHash: DEFAULT_DEMO_PASSWORD_HASH,
+        role: UserRole.WAREHOUSE_OPERATOR,
+        createdAt: '2026-12-20T10:00:00.000Z',
+      },
+      {
+        id: 'USR-006',
+        tenantId: 'tenant-beta',
+        name: 'Morgan Vega',
+        email: 'dispatcher@beta.local',
+        passwordHash: DEFAULT_DEMO_PASSWORD_HASH,
+        role: UserRole.DISPATCHER,
         createdAt: '2026-12-20T10:00:00.000Z',
       },
     ],
@@ -168,8 +216,10 @@ function createSeedStore(): DataStore {
     shipments: [
       {
         id: 'SHP-1042',
+        tenantId: 'tenant-alpha',
         trackingId: 'TRK-90421',
         customerName: 'Northstar Medical',
+        customerEmail: 'customer@routesphere.local',
         origin: 'WH-NORTH-01 (Oakland)',
         destination: 'SF General Depot',
         status: 'IN_TRANSIT',
@@ -181,8 +231,10 @@ function createSeedStore(): DataStore {
       },
       {
         id: 'SHP-1045',
+        tenantId: 'tenant-alpha',
         trackingId: 'TRK-90425',
         customerName: 'Pacific Retail Group',
+        customerEmail: 'pacific@example.com',
         origin: 'WH-NORTH-01 (Oakland)',
         destination: 'Walnut Creek Hub',
         status: 'DELAYED',
@@ -194,8 +246,10 @@ function createSeedStore(): DataStore {
       },
       {
         id: 'SHP-1051',
+        tenantId: 'tenant-alpha',
         trackingId: 'TRK-90438',
         customerName: 'Verde Organics',
+        customerEmail: 'verde@example.com',
         origin: 'WH-NORTH-01 (Oakland)',
         destination: 'Berkeley Market',
         status: 'STAGED',
@@ -205,10 +259,26 @@ function createSeedStore(): DataStore {
         createdAt: '2026-12-27T12:00:00.000Z',
         updatedAt: '2026-12-27T12:30:00.000Z',
       },
+      {
+        id: 'SHP-BETA-01',
+        tenantId: 'tenant-beta',
+        trackingId: 'TRK-B9001',
+        customerName: 'Beta Retail',
+        customerEmail: 'beta@example.com',
+        origin: 'Dallas Hub',
+        destination: 'Austin Annex',
+        status: 'IN_TRANSIT',
+        priority: 'STANDARD',
+        weightKg: 300,
+        eta: '2026-12-27T18:00:00.000Z',
+        createdAt: '2026-12-27T12:00:00.000Z',
+        updatedAt: '2026-12-27T12:30:00.000Z',
+      },
     ],
     vehicles: [
       {
         id: 'VEH-204',
+        tenantId: 'tenant-alpha',
         plateNumber: '8RS-2049',
         type: 'REFRIGERATED',
         capacityKg: 2500,
@@ -216,6 +286,7 @@ function createSeedStore(): DataStore {
       },
       {
         id: 'VEH-311',
+        tenantId: 'tenant-alpha',
         plateNumber: '8RS-3112',
         type: 'BOX_TRUCK',
         capacityKg: 4500,
@@ -223,6 +294,7 @@ function createSeedStore(): DataStore {
       },
       {
         id: 'VEH-109',
+        tenantId: 'tenant-alpha',
         plateNumber: '8RS-1094',
         type: 'VAN',
         capacityKg: 1400,
@@ -232,6 +304,8 @@ function createSeedStore(): DataStore {
     drivers: [
       {
         id: 'DRV-01',
+        tenantId: 'tenant-alpha',
+        userId: 'USR-002',
         name: 'Elena Vance',
         licenseNumber: 'CA-DL-88421',
         phone: '+1-555-0142',
@@ -240,6 +314,8 @@ function createSeedStore(): DataStore {
       },
       {
         id: 'DRV-02',
+        tenantId: 'tenant-alpha',
+        userId: null,
         name: 'Marcus Chen',
         licenseNumber: 'CA-DL-99104',
         phone: '+1-555-0188',
@@ -250,16 +326,27 @@ function createSeedStore(): DataStore {
     assignments: [
       {
         id: 'ASN-01',
+        tenantId: 'tenant-alpha',
         shipmentId: 'SHP-1042',
         driverId: 'DRV-01',
         vehicleId: 'VEH-204',
         status: 'ACTIVE',
         assignedAt: '2026-12-27T11:50:00.000Z',
       },
+      {
+        id: 'ASN-02',
+        tenantId: 'tenant-alpha',
+        shipmentId: 'SHP-1045',
+        driverId: 'DRV-02',
+        vehicleId: 'VEH-311',
+        status: 'ACTIVE',
+        assignedAt: '2026-12-27T12:00:00.000Z',
+      },
     ],
     routes: [
       {
         id: 'RT-BAY-04',
+        tenantId: 'tenant-alpha',
         code: 'RT-BAY-04',
         vehicleId: 'VEH-204',
         driverId: 'DRV-01',
@@ -271,6 +358,7 @@ function createSeedStore(): DataStore {
     trackingEvents: [
       {
         id: 'TRK-EVT-01',
+        tenantId: 'tenant-alpha',
         shipmentId: 'SHP-1042',
         vehicleId: 'VEH-204',
         lat: 37.7749,
@@ -284,6 +372,7 @@ function createSeedStore(): DataStore {
     maintenanceRecords: [
       {
         id: 'MNT-01',
+        tenantId: 'tenant-alpha',
         vehicleId: 'VEH-311',
         type: 'INSPECTION',
         description: 'Scheduled brake and liftgate inspection',
@@ -292,6 +381,7 @@ function createSeedStore(): DataStore {
       },
     ],
     aiAuditLogs: [],
+    aiApprovalProposals: [],
   };
 }
 
@@ -310,4 +400,5 @@ export function resetStore(): void {
   store.deliveryProofs = fresh.deliveryProofs;
   store.maintenanceRecords = fresh.maintenanceRecords;
   store.aiAuditLogs = fresh.aiAuditLogs;
+  store.aiApprovalProposals = fresh.aiApprovalProposals;
 }

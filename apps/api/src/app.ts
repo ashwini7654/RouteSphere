@@ -3,6 +3,7 @@ import express, { Request, Response } from 'express';
 import { checkDatabaseHealth } from './db/pool';
 import { sendSuccess } from './lib/envelope';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
+import { createRateLimiter } from './middleware/rate-limit';
 import { requestIdMiddleware } from './middleware/request-id';
 import { aiRouter } from './modules/ai/ai.routes';
 import { authRouter } from './modules/auth/auth.routes';
@@ -25,6 +26,14 @@ export function createApp() {
   app.use(cors());
   app.use(express.json({ limit: '1mb' }));
   app.use(requestIdMiddleware);
+  app.use(
+    '/api/v1',
+    createRateLimiter({
+      windowMs: 60_000,
+      maxRequests: Number(process.env.API_RATE_LIMIT_MAX) || 300,
+      keyPrefix: 'api-v1',
+    })
+  );
 
   app.get('/health', (_req: Request, res: Response) => {
     sendSuccess(res, 200, {

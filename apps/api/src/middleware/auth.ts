@@ -6,6 +6,7 @@ import { sendError } from '../lib/envelope';
 
 export interface AuthenticatedUser {
   sub: string;
+  tenantId: string;
   email: string;
   name: string;
   role: UserRole;

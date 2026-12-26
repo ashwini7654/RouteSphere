@@ -1,9 +1,19 @@
+import crypto from 'node:crypto';
 import { UserRole } from '@routesphere/shared';
 import { getConfig } from '../../config/env';
+import { AppError } from '../../lib/envelope';
 import { logWarn } from '../../lib/logger';
-import { store } from '../../repositories/store';
+import { AuthenticatedUser } from '../../middleware/auth';
+import { AiApprovalProposal, store } from '../../repositories/store';
+import { assertSameTenant, getCallerDriverId, getDriverAssignedShipmentIds } from '../security/location-privacy';
 import { LOGISTICS_ASSIST_PROMPT_V1 } from './prompts/logistics-assist.v1';
 import { MockLlmProvider, OpenAiCompatibleProvider } from './providers';
+import {
+  assertSafeUserPrompt,
+  assertToolAllowed,
+  redactSensitiveText,
+  sanitizeRetrievedContext,
+} from './security';
 import {
   AiAssistRequest,
   aiStructuredOutputSchema,
@@ -34,18 +44,44 @@ async function executeWithBoundedRetry<T>(
   throw lastError;
 }
 
-function buildGroundedContext(shipmentId?: string): string {
-  if (shipmentId) {
-    const match = store.shipments.find((s) => s.id === shipmentId);
-    if (match) {
-      return `Shipment ${match.id} (${match.trackingId}) for ${match.customerName} is ${match.status}, ETA ${match.eta}.`;
+function buildGroundedContext(
+  user: AuthenticatedUser,
+  shipmentId?: string
+): string {
+  const driverId = user.role === UserRole.DRIVER ? getCallerDriverId(user) : null;
+  const driverShipments = driverId
+    ? getDriverAssignedShipmentIds(user.tenantId, driverId)
+    : null;
+
+  const authorizedShipments = store.shipments.filter((s) => {
+    if (s.tenantId !== user.tenantId) return false;
+    if (
+      user.role === UserRole.CUSTOMER &&
+      s.customerEmail.toLowerCase() !== user.email.toLowerCase()
+    ) {
+      return false;
     }
+    if (user.role === UserRole.DRIVER && (!driverShipments || !driverShipments.has(s.id))) {
+      return false;
+    }
+    return true;
+  });
+
+  if (shipmentId) {
+    const match = authorizedShipments.find((s) => s.id === shipmentId);
+    if (!match) {
+      return 'No authorized shipment matched the requested ID.';
+    }
+    return sanitizeRetrievedContext(
+      `Shipment ${match.id} (${match.trackingId}) for ${match.customerName} is ${match.status}, ETA ${match.eta}.`
+    );
   }
-  const summary = store.shipments
+
+  const summary = authorizedShipments
     .slice(0, 5)
     .map((s) => `${s.id}:${s.status}(${s.eta})`)
     .join('; ');
-  return `Active Shipments: ${summary}`;
+  return sanitizeRetrievedContext(`Active Shipments: ${summary || 'none'}`);
 }
 
 function parseStructuredOutput(rawText: string): AiStructuredOutput {
@@ -53,13 +89,16 @@ function parseStructuredOutput(rawText: string): AiStructuredOutput {
     const parsedJson = JSON.parse(rawText);
     const validated = aiStructuredOutputSchema.safeParse(parsedJson);
     if (validated.success) {
-      return validated.data;
+      return {
+        ...validated.data,
+        answer: redactSensitiveText(validated.data.answer),
+      };
     }
   } catch {
     // Non-JSON text returned by model; wrap safely
   }
   return {
-    answer: rawText,
+    answer: redactSensitiveText(rawText),
     confidence: 'MEDIUM',
     referencedIds: [],
   };
@@ -78,16 +117,22 @@ export interface AiAssistResponse {
 
 export async function runLogisticsAssist(params: {
   input: AiAssistRequest;
-  userRole: UserRole;
+  user: AuthenticatedUser;
   requestId: string;
 }): Promise<AiAssistResponse> {
+  assertSafeUserPrompt(params.input.query);
+  if (params.input.requestedTool) {
+    assertToolAllowed(params.user.role, params.input.requestedTool);
+  }
+
   const cfg = getConfig();
   const startedAt = Date.now();
   const prompt = LOGISTICS_ASSIST_PROMPT_V1;
-  const contextSummary = buildGroundedContext(params.input.shipmentId);
+  const contextSummary = buildGroundedContext(params.user, params.input.shipmentId);
+  const sanitizedQuery = redactSensitiveText(params.input.query);
   const userPrompt = prompt.buildUserPrompt({
-    query: params.input.query,
-    role: params.userRole,
+    query: sanitizedQuery,
+    role: params.user.role,
     contextSummary,
   });
 
@@ -142,7 +187,7 @@ export async function runLogisticsAssist(params: {
     outcome,
     latencyMs: Date.now() - startedAt,
     tokenEstimate: completion.tokenEstimate,
-    userRole: params.userRole,
+    userRole: params.user.role,
     timestamp: new Date().toISOString(),
   });
 
@@ -165,4 +210,76 @@ export function getAiStatus() {
     promptVersion: `${LOGISTICS_ASSIST_PROMPT_V1.id}@${LOGISTICS_ASSIST_PROMPT_V1.version}`,
     auditCount: store.aiAuditLogs.length,
   };
+}
+
+export function createApprovalProposal(
+  user: AuthenticatedUser,
+  input: {
+    actionType: 'CANCEL_SHIPMENT' | 'REASSIGN_ROUTE';
+    targetId: string;
+    rationale: string;
+  }
+): AiApprovalProposal {
+  const tool =
+    input.actionType === 'CANCEL_SHIPMENT'
+      ? 'propose_shipment_cancel'
+      : 'propose_route_reassign';
+  assertToolAllowed(user.role, tool);
+
+  const proposal: AiApprovalProposal = {
+    id: `PROP-${crypto.randomUUID().slice(0, 8)}`,
+    tenantId: user.tenantId,
+    proposedByUserId: user.sub,
+    proposedByRole: user.role,
+    actionType: input.actionType,
+    targetId: input.targetId,
+    rationale: redactSensitiveText(input.rationale),
+    status: 'PENDING_APPROVAL',
+    approvedByUserId: null,
+    approvedAt: null,
+    createdAt: new Date().toISOString(),
+  };
+
+  store.aiApprovalProposals.push(proposal);
+  return proposal;
+}
+
+export function decideApprovalProposal(
+  user: AuthenticatedUser,
+  proposalId: string,
+  decision: 'APPROVED' | 'REJECTED'
+): AiApprovalProposal {
+  const proposal = store.aiApprovalProposals.find((p) => p.id === proposalId);
+  if (!proposal) {
+    throw new AppError(404, 'PROPOSAL_NOT_FOUND', `Proposal ${proposalId} was not found.`);
+  }
+  assertSameTenant(user, proposal.tenantId);
+
+  if (proposal.status !== 'PENDING_APPROVAL') {
+    throw new AppError(
+      400,
+      'PROPOSAL_ALREADY_DECIDED',
+      `Proposal ${proposalId} is already ${proposal.status}.`
+    );
+  }
+
+  proposal.status = decision;
+  proposal.approvedByUserId = user.sub;
+  proposal.approvedAt = new Date().toISOString();
+
+  if (decision === 'APPROVED' && proposal.actionType === 'CANCEL_SHIPMENT') {
+    const shipment = store.shipments.find(
+      (s) => s.id === proposal.targetId && s.tenantId === user.tenantId
+    );
+    if (shipment && shipment.status !== 'DELIVERED') {
+      shipment.status = 'CANCELLED';
+      shipment.updatedAt = new Date().toISOString();
+    }
+  }
+
+  return proposal;
+}
+
+export function listApprovalProposals(user: AuthenticatedUser): AiApprovalProposal[] {
+  return store.aiApprovalProposals.filter((p) => p.tenantId === user.tenantId);
 }
