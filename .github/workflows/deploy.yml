@@ -1,0 +1,55 @@
+name: RouteSphere Deploy
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target deployment environment"
+        required: true
+        default: "staging"
+        type: choice
+        options:
+          - staging
+          - production
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-staging:
+    name: Deploy to Staging
+    if: github.event_name == 'workflow_dispatch' && inputs.environment == 'staging' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose stack for staging
+        run: docker compose -f infra/docker-compose.yml config -q
+      - name: Deploy staging release
+        env:
+          DEPLOY_HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          JWT_SECRET: ${{ secrets.STAGING_JWT_SECRET }}
+        run: |
+          echo "Deploying RouteSphere ref=${GITHUB_REF_NAME} to staging (secrets injected at runtime)"
+
+  deploy-production:
+    name: Deploy to Production
+    if: (github.event_name == 'workflow_dispatch' && inputs.environment == 'production') || startsWith(github.ref, 'refs/tags/v')
+    needs: [deploy-staging]
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose stack for production
+        run: docker compose -f infra/docker-compose.yml config -q
+      - name: Deploy production release
+        env:
+          DEPLOY_HOST: ${{ secrets.PROD_DEPLOY_HOST }}
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+          JWT_SECRET: ${{ secrets.PROD_JWT_SECRET }}
+        run: |
+          echo "Deploying RouteSphere ref=${GITHUB_REF_NAME} to production (manual approval & secrets required)"
