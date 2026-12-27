@@ -44,16 +44,12 @@ export default function HomePage() {
   return (
     <div className="mx-auto max-w-6xl space-y-8">
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <span className="inline-flex items-center rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700">
-          Assessment 01 • Logistics Frontend &amp; AI Assistant
-        </span>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900">
-          RouteSphere Operations Hub
+        <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+          RouteSphere
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-slate-600">
-          Unified logistics command center for dispatchers, drivers, warehouse operators,
-          customers, and fleet administrators. Use the role switcher in the header or sign in
-          with a specific role to explore each workspace.
+          Unified logistics command center for dispatchers, delivery agents, warehouse operators,
+          customers, and fleet administrators. Sign in to open your role-specific workspace.
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
           <Link

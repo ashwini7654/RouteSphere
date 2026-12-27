@@ -4,7 +4,7 @@ import { Providers } from '@/components/providers';
 import { AppShell } from '@/components/app-shell';
 
 export const metadata: Metadata = {
-  title: 'RouteSphere — Fleet, Shipment & Dispatch Platform',
+  title: 'RouteSphere',
   description: 'Fleet, Shipment, Dispatch & Real-Time Delivery Tracking Platform',
 };
 

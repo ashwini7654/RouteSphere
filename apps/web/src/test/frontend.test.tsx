@@ -118,7 +118,7 @@ describe('RouteSphere Frontend — Assessment 01', () => {
 
     await waitFor(
       () => {
-        expect(screen.getByText(/Deterministic Fallback Fixture/i)).toBeInTheDocument();
+        expect(screen.getByText(/Offline Summary/i)).toBeInTheDocument();
         expect(screen.getByText(/SHP-1045 \/ TRK-90425/i)).toBeInTheDocument();
       },
       { timeout: 3000 }

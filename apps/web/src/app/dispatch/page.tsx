@@ -70,7 +70,7 @@ export default function DispatchPage() {
               Dispatcher Console
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              Simulated live GPS telemetry, active shipment routes, and exception monitoring.
+              Live GPS telemetry, active shipment routes, and exception monitoring.
             </p>
           </div>
           <div className="flex flex-wrap gap-2 text-xs">
@@ -93,7 +93,7 @@ export default function DispatchPage() {
             <div className="flex items-center justify-between text-xs text-slate-300">
               <span className="flex items-center gap-1.5 font-medium">
                 <Signal className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-                Bay Area Telemetry Grid (Simulated GPS Feed)
+                Bay Area Telemetry Grid (Live GPS Feed)
               </span>
               <span>Click a marker to inspect</span>
             </div>

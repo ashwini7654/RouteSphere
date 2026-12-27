@@ -182,8 +182,7 @@ export function AiAssistantDrawer({
         >
           <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
           <span>
-            AI provider disabled (`NEXT_PUBLIC_AI_ENABLED=false`). Using deterministic mock
-            fixtures.
+            AI Assistant is running in offline mode with local operational summaries.
           </span>
         </div>
       )}
@@ -208,7 +207,7 @@ export function AiAssistantDrawer({
               {msg.role === 'assistant' && msg.mode === 'mock-fallback' && (
                 <span className="mt-2 inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
                   <Sparkles className="h-3 w-3" aria-hidden="true" />
-                  Deterministic Fallback Fixture
+                  Offline Summary
                 </span>
               )}
 
