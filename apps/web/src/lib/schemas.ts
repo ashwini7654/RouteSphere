@@ -2,27 +2,24 @@ import { z } from 'zod';
 import { UserRole } from '@routesphere/shared';
 
 export const USER_ROLE_VALUES = [
-  UserRole.DISPATCHER,
+  UserRole.CUSTOMER,
   UserRole.DRIVER,
   UserRole.WAREHOUSE_OPERATOR,
-  UserRole.CUSTOMER,
+  UserRole.DISPATCHER,
   UserRole.FLEET_ADMIN,
 ] as const;
 
 export const USER_ROLE_LABELS: Record<UserRole, string> = {
-  [UserRole.DISPATCHER]: 'Dispatcher',
-  [UserRole.DRIVER]: 'Driver',
-  [UserRole.WAREHOUSE_OPERATOR]: 'Warehouse Operator',
   [UserRole.CUSTOMER]: 'Customer',
-  [UserRole.FLEET_ADMIN]: 'Fleet Admin',
+  [UserRole.DRIVER]: 'Delivery Agent',
+  [UserRole.WAREHOUSE_OPERATOR]: 'Warehouse Operator',
+  [UserRole.DISPATCHER]: 'Dispatcher',
+  [UserRole.FLEET_ADMIN]: 'Admin',
 };
 
 export const loginSchema = z.object({
   email: z.string().trim().email('Enter a valid work or customer email address.'),
   password: z.string().min(8, 'Password must be at least 8 characters.'),
-  role: z.enum(USER_ROLE_VALUES, {
-    errorMap: () => ({ message: 'Select an authorized RouteSphere role.' }),
-  }),
 });
 
 export type LoginFormValues = z.infer<typeof loginSchema>;
@@ -36,7 +33,6 @@ export const signupSchema = z
     role: z.enum(USER_ROLE_VALUES, {
       errorMap: () => ({ message: 'Select a role for your account.' }),
     }),
-    organizationCode: z.string().trim().optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Passwords do not match.',

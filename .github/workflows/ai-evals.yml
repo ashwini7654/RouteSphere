@@ -49,8 +49,8 @@ jobs:
       - name: Run Python AI pipeline & grounded retrieval tests
         run: |
           pip install -r services/route-service/requirements.txt -r services/tracking-service/requirements.txt
-          pytest -v services/route-service/tests/test_route_and_pipeline.py
-          pytest -v services/tracking-service/tests/test_tracking_and_ai.py
+          PYTHONPATH=services/route-service python -m pytest -v services/route-service/tests/test_route_and_pipeline.py
+          PYTHONPATH=services/tracking-service python -m pytest -v services/tracking-service/tests/test_tracking_and_ai.py
 
       - name: Generate evaluation summary artifact
         if: always()

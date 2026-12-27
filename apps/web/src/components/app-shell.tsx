@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -10,6 +10,7 @@ import {
   LogOut,
   MapPin,
   Menu,
+  Package,
   PackageCheck,
   Truck,
   Warehouse,
@@ -17,7 +18,7 @@ import {
 } from 'lucide-react';
 import { UserRole } from '@routesphere/shared';
 import { canAccessRoute, useAuth } from '@/lib/auth-context';
-import { USER_ROLE_LABELS, USER_ROLE_VALUES } from '@/lib/schemas';
+import { USER_ROLE_LABELS } from '@/lib/schemas';
 import { AiAssistantDrawer } from '@/components/ai-assistant-drawer';
 
 interface NavItem {
@@ -27,20 +28,42 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
+  { href: '/customer', label: 'My Deliveries', icon: Package },
   { href: '/dispatch', label: 'Dispatch', icon: Compass },
-  { href: '/driver', label: 'Driver Tasks', icon: PackageCheck },
+  { href: '/driver', label: 'Delivery Tasks', icon: PackageCheck },
   { href: '/warehouse', label: 'Warehouse', icon: Warehouse },
-  { href: '/track', label: 'Customer Track', icon: MapPin },
+  { href: '/track', label: 'Track Lookup', icon: MapPin },
   { href: '/fleet', label: 'Fleet Admin', icon: Truck },
 ];
 
+export const OPEN_AI_EVENT = 'routesphere:open-ai';
+
+export function openAiAssistantWithPrompt(prompt: string): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(OPEN_AI_EVENT, { detail: { prompt } }));
+  }
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { user, logout, switchRole } = useAuth();
+  const { user, logout } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
+  const [prefilledPrompt, setPrefilledPrompt] = useState<string | null>(null);
 
   const activeRole = user?.role ?? UserRole.CUSTOMER;
+
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const custom = event as CustomEvent<{ prompt?: string }>;
+      if (custom.detail?.prompt) {
+        setPrefilledPrompt(custom.detail.prompt);
+      }
+      setAiOpen(true);
+    };
+    window.addEventListener(OPEN_AI_EVENT, handler);
+    return () => window.removeEventListener(OPEN_AI_EVENT, handler);
+  }, []);
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
@@ -68,28 +91,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <div className="flex items-center gap-2 sm:gap-3">
             {user && (
-              <div className="hidden items-center gap-2 sm:flex">
-                <label htmlFor="role-switcher" className="sr-only">
-                  Active Role
-                </label>
-                <select
-                  id="role-switcher"
-                  value={user.role}
-                  onChange={(e) => switchRole(e.target.value as UserRole)}
-                  className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-sky-500 focus:outline-none"
-                >
-                  {USER_ROLE_VALUES.map((role) => (
-                    <option key={role} value={role}>
-                      {USER_ROLE_LABELS[role]}
-                    </option>
-                  ))}
-                </select>
+              <div className="hidden items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 sm:flex">
+                <span className="text-xs font-medium text-slate-800">{user.name}</span>
+                <span className="rounded bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-800">
+                  {USER_ROLE_LABELS[user.role]}
+                </span>
               </div>
             )}
 
             <button
               type="button"
-              onClick={() => setAiOpen(true)}
+              onClick={() => {
+                setPrefilledPrompt(null);
+                setAiOpen(true);
+              }}
               className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500"
             >
               <Bot className="h-4 w-4 text-sky-400" aria-hidden="true" />
@@ -129,7 +144,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             />
             <nav className="relative z-10 flex w-64 flex-col bg-white p-4 shadow-xl">
               <div className="flex items-center justify-between pb-4">
-                <span className="text-sm font-semibold text-slate-900">Workspaces</span>
+                <span className="text-sm font-semibold text-slate-900">Workspace</span>
                 <button
                   type="button"
                   onClick={() => setSidebarOpen(false)}
@@ -142,6 +157,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <NavList
                 pathname={pathname}
                 activeRole={activeRole}
+                isAuthenticated={Boolean(user)}
                 onNavigate={() => setSidebarOpen(false)}
               />
             </nav>
@@ -152,9 +168,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <aside className="hidden w-60 shrink-0 border-r border-slate-200 bg-white p-4 lg:block">
           <nav aria-label="Primary Navigation">
             <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Operations
+              {USER_ROLE_LABELS[activeRole]} Menu
             </p>
-            <NavList pathname={pathname} activeRole={activeRole} />
+            <NavList
+              pathname={pathname}
+              activeRole={activeRole}
+              isAuthenticated={Boolean(user)}
+            />
           </nav>
 
           <div className="mt-8 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
@@ -162,11 +182,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {user ? user.name : 'Guest Session'}
             </p>
             <p className="mt-0.5 truncate text-slate-500">
-              {user ? user.email : 'Not signed in'}
+              {user ? user.email : 'Sign in for role access'}
             </p>
-            <span className="mt-2 inline-block rounded bg-sky-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-800">
-              {activeRole}
-            </span>
+            <div className="mt-2 flex items-center justify-between">
+              <span className="inline-block rounded bg-sky-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-800">
+                {USER_ROLE_LABELS[activeRole]}
+              </span>
+              {user && (
+                <span className="font-mono text-[10px] text-slate-400">{user.id}</span>
+              )}
+            </div>
           </div>
         </aside>
 
@@ -198,6 +223,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         isOpen={aiOpen}
         onClose={() => setAiOpen(false)}
         userRole={activeRole}
+        prefilledPrompt={prefilledPrompt}
       />
     </div>
   );
@@ -206,39 +232,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 function NavList({
   pathname,
   activeRole,
+  isAuthenticated,
   onNavigate,
 }: {
   pathname: string;
   activeRole: UserRole;
+  isAuthenticated: boolean;
   onNavigate?: () => void;
 }) {
+  const visibleItems = NAV_ITEMS.filter((item) =>
+    isAuthenticated ? canAccessRoute(activeRole, item.href) : item.href === '/track'
+  );
+
   return (
     <ul className="space-y-1">
-      {NAV_ITEMS.map((item) => {
+      {visibleItems.map((item) => {
         const Icon = item.icon;
         const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
-        const isAllowed = canAccessRoute(activeRole, item.href);
 
         return (
           <li key={item.href}>
             <Link
               href={item.href}
               onClick={onNavigate}
-              className={`flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+              className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                 isActive
                   ? 'bg-sky-50 text-sky-700'
                   : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
-              <span className="flex items-center gap-2.5">
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {item.label}
-              </span>
-              {!isAllowed && (
-                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-400">
-                  Locked
-                </span>
-              )}
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {item.label}
             </Link>
           </li>
         );

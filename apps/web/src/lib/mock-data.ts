@@ -2,6 +2,7 @@ export type ShipmentStatus =
   | 'CREATED'
   | 'STAGED'
   | 'IN_TRANSIT'
+  | 'OUT_FOR_DELIVERY'
   | 'DELAYED'
   | 'DELIVERED';
 
@@ -412,5 +413,141 @@ export const INITIAL_FLEET_VEHICLES: FleetVehicle[] = [
     maintenanceStatus: 'IN_SERVICE',
     nextServiceDate: '2026-12-29',
     telemetryState: 'OFFLINE',
+  },
+];
+
+
+export interface CustomerMilestone {
+  label: 'Created' | 'Picked Up' | 'In Transit' | 'Out for Delivery' | 'Delivered';
+  timestamp: string;
+  locationZone: string;
+  completed: boolean;
+}
+
+export interface CustomerShipmentDetail {
+  id: string;
+  trackingId: string;
+  customerEmail: string;
+  title: string;
+  status: 'IN_TRANSIT' | 'OUT_FOR_DELIVERY' | 'DELAYED' | 'DELIVERED';
+  arrivingToday: boolean;
+  eta: string;
+  originHub: string;
+  approximateZone: string;
+  destinationAddress: string;
+  weightKg: number;
+  dimensionsCm: string;
+  deliveryInstructions: string;
+  podBadge?: string;
+  routeProgressPct: number;
+  partner: {
+    name: string;
+    initials: string;
+    vehicleType: string;
+    maskedPlate: string;
+    rating: number;
+    maskedPhone: string;
+    status: string;
+  };
+  milestones: CustomerMilestone[];
+}
+
+export const CUSTOMER_SHIPMENTS: CustomerShipmentDetail[] = [
+  {
+    id: 'SHP-1042',
+    trackingId: 'TRK-90421',
+    customerEmail: 'customer@routesphere.local',
+    title: 'Cold-Chain Medical Supply Crate',
+    status: 'OUT_FOR_DELIVERY',
+    arrivingToday: true,
+    eta: 'Today, 14:25 UTC',
+    originHub: 'Oakland Fulfillment Hub (WH-NORTH-01)',
+    approximateZone: 'San Francisco — SOMA / Potrero Zone (Approx.)',
+    destinationAddress: '1001 Potrero Ave, San Francisco, CA',
+    weightKg: 48.5,
+    dimensionsCm: '60 × 45 × 40 cm',
+    deliveryInstructions: 'Deliver to Receiving Bay B; cold-chain seal required.',
+    routeProgressPct: 78,
+    partner: {
+      name: 'Elena Vance',
+      initials: 'EV',
+      vehicleType: 'Refrigerated Sprinter',
+      maskedPlate: '8RS-***9',
+      rating: 4.9,
+      maskedPhone: '+1 (555) ***-0142',
+      status: 'En route to your delivery zone',
+    },
+    milestones: [
+      { label: 'Created', timestamp: '10:15 UTC', locationZone: 'Oakland Hub', completed: true },
+      { label: 'Picked Up', timestamp: '12:05 UTC', locationZone: 'WH-NORTH-01 Bay 02', completed: true },
+      { label: 'In Transit', timestamp: '13:10 UTC', locationZone: 'Bay Bridge Corridor', completed: true },
+      { label: 'Out for Delivery', timestamp: '13:55 UTC', locationZone: 'SF Potrero Zone', completed: true },
+      { label: 'Delivered', timestamp: 'Est. 14:25 UTC', locationZone: '1001 Potrero Ave', completed: false },
+    ],
+  },
+  {
+    id: 'SHP-1045',
+    trackingId: 'TRK-90425',
+    customerEmail: 'customer@routesphere.local',
+    title: 'Express Retail Replenishment',
+    status: 'DELAYED',
+    arrivingToday: true,
+    eta: 'Today, 15:10 UTC (+25m)',
+    originHub: 'Oakland Fulfillment Hub (WH-NORTH-01)',
+    approximateZone: 'East Bay — SR-24 Corridor (Approx.)',
+    destinationAddress: '1200 Mt Diablo Blvd, Walnut Creek, CA',
+    weightKg: 112.0,
+    dimensionsCm: '120 × 80 × 70 cm',
+    deliveryInstructions: 'Call dock coordinator 10 minutes prior to arrival.',
+    routeProgressPct: 52,
+    partner: {
+      name: 'Marcus Chen',
+      initials: 'MC',
+      vehicleType: 'Box Truck 16ft',
+      maskedPlate: '8RS-***2',
+      rating: 4.8,
+      maskedPhone: '+1 (555) ***-0188',
+      status: 'Delayed in East Bay corridor traffic',
+    },
+    milestones: [
+      { label: 'Created', timestamp: '11:00 UTC', locationZone: 'Oakland Hub', completed: true },
+      { label: 'Picked Up', timestamp: '12:15 UTC', locationZone: 'WH-NORTH-01 Bay 05', completed: true },
+      { label: 'In Transit', timestamp: '12:50 UTC', locationZone: 'East Bay Corridor', completed: true },
+      { label: 'Out for Delivery', timestamp: 'Pending', locationZone: 'Walnut Creek Zone', completed: false },
+      { label: 'Delivered', timestamp: 'Est. 15:10 UTC', locationZone: 'Walnut Creek Hub', completed: false },
+    ],
+  },
+  {
+    id: 'SHP-1039',
+    trackingId: 'TRK-90410',
+    customerEmail: 'customer@routesphere.local',
+    title: 'Lab Diagnostics Kit',
+    status: 'DELIVERED',
+    arrivingToday: false,
+    eta: 'Delivered 11:40 UTC',
+    originHub: 'San Jose Hub (WH-SOUTH-03)',
+    approximateZone: 'Palo Alto Campus (Delivered)',
+    destinationAddress: '410 Page Mill Rd, Palo Alto, CA',
+    weightKg: 14.2,
+    dimensionsCm: '40 × 30 × 25 cm',
+    deliveryInstructions: 'Front desk signature required.',
+    podBadge: 'Signed by Jordan Lee • Code SIG-4821 • Condition: INTACT',
+    routeProgressPct: 100,
+    partner: {
+      name: 'Priya Nair',
+      initials: 'PN',
+      vehicleType: 'Cargo Van',
+      maskedPlate: '8RS-***4',
+      rating: 5.0,
+      maskedPhone: '+1 (555) ***-0164',
+      status: 'Delivery completed',
+    },
+    milestones: [
+      { label: 'Created', timestamp: '08:00 UTC', locationZone: 'San Jose Hub', completed: true },
+      { label: 'Picked Up', timestamp: '09:15 UTC', locationZone: 'WH-SOUTH-03', completed: true },
+      { label: 'In Transit', timestamp: '10:20 UTC', locationZone: 'US-101 Northbound', completed: true },
+      { label: 'Out for Delivery', timestamp: '11:05 UTC', locationZone: 'Palo Alto Zone', completed: true },
+      { label: 'Delivered', timestamp: '11:40 UTC', locationZone: '410 Page Mill Rd', completed: true },
+    ],
   },
 ];

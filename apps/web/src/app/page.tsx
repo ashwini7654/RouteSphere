@@ -1,8 +1,15 @@
 import Link from 'next/link';
-import { Compass, MapPin, PackageCheck, Truck, Warehouse } from 'lucide-react';
+import { Compass, Package, PackageCheck, Truck, Warehouse } from 'lucide-react';
 import { UserRole } from '@routesphere/shared';
 
 const WORKSPACES = [
+  {
+    href: '/customer',
+    title: 'Customer Deliveries',
+    role: UserRole.CUSTOMER,
+    description: 'My shipments, privacy-safe zone route map, delivery partner card, and timeline.',
+    icon: Package,
+  },
   {
     href: '/dispatch',
     title: 'Dispatcher Console',
@@ -12,9 +19,9 @@ const WORKSPACES = [
   },
   {
     href: '/driver',
-    title: 'Driver Tasks & POD',
+    title: 'Delivery Agent Tasks',
     role: UserRole.DRIVER,
-    description: 'Assigned stops, arrival/delivery status updates, and proof-of-delivery capture.',
+    description: 'Shift KPIs, mini route map, stop progression, and proof-of-delivery capture.',
     icon: PackageCheck,
   },
   {
@@ -23,13 +30,6 @@ const WORKSPACES = [
     role: UserRole.WAREHOUSE_OPERATOR,
     description: 'Inbound/outbound dock queue, staging status, and shipment inspection checks.',
     icon: Warehouse,
-  },
-  {
-    href: '/track',
-    title: 'Customer Tracking',
-    role: UserRole.CUSTOMER,
-    description: 'Public tracking ID lookup with live timeline, ETA, and status badge.',
-    icon: MapPin,
   },
   {
     href: '/fleet',

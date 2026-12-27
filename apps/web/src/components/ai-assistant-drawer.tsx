@@ -23,6 +23,7 @@ interface AiAssistantDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   userRole: UserRole;
+  prefilledPrompt?: string | null;
 }
 
 const SUGGESTED_PROMPTS = [
@@ -35,6 +36,7 @@ export function AiAssistantDrawer({
   isOpen,
   onClose,
   userRole,
+  prefilledPrompt,
 }: AiAssistantDrawerProps) {
   const [messages, setMessages] = useState<AiMessage[]>([
     {
@@ -50,6 +52,12 @@ export function AiAssistantDrawer({
   const [isStreaming, setIsStreaming] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+
+  React.useEffect(() => {
+    if (isOpen && prefilledPrompt) {
+      setInput(prefilledPrompt);
+    }
+  }, [isOpen, prefilledPrompt]);
 
   if (!isOpen) return null;
 

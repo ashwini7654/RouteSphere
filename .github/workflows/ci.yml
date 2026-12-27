@@ -52,12 +52,12 @@ jobs:
         working-directory: services/route-service
         run: |
           pip install -r requirements.txt
-          pytest -v
+          PYTHONPATH=. python -m pytest -v
       - name: Test tracking-service
         working-directory: services/tracking-service
         run: |
           pip install -r requirements.txt
-          pytest -v
+          PYTHONPATH=. python -m pytest -v
 
   docker-validate:
     name: Docker Compose & Image Build Check

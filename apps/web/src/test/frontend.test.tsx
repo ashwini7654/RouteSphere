@@ -10,6 +10,7 @@ import DispatchPage from '@/app/dispatch/page';
 import TrackPage from '@/app/track/page';
 import LoginPage from '@/app/login/page';
 import DriverPage from '@/app/driver/page';
+import CustomerDashboardPage from '@/app/customer/page';
 
 function renderWithProviders(ui: React.ReactElement) {
   return render(<Providers>{ui}</Providers>);
@@ -126,5 +127,29 @@ describe('RouteSphere Frontend — Assessment 01', () => {
     const upButton = screen.getByRole('button', { name: /^Helpful response$/i });
     await user.click(upButton);
     expect(upButton).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('renders rich customer dashboard with route map, partner card, and masked contact', async () => {
+    window.localStorage.setItem(
+      'routesphere_auth_session',
+      JSON.stringify({
+        id: 'USR-004',
+        name: 'Jordan Lee',
+        email: 'customer@routesphere.local',
+        role: UserRole.CUSTOMER,
+      })
+    );
+
+    const user = userEvent.setup();
+    renderWithProviders(<CustomerDashboardPage />);
+
+    expect(screen.getByRole('heading', { name: /My Deliveries/i })).toBeInTheDocument();
+    expect(screen.getByText(/Active Deliveries/i)).toBeInTheDocument();
+    expect(screen.getByText(/Elena Vance/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Contact Partner/i }));
+    expect(screen.getByRole('dialog', { name: /Masked Contact Info/i })).toHaveTextContent(
+      '+1 (555) ***-0142'
+    );
   });
 });

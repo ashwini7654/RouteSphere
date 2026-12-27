@@ -15,6 +15,7 @@ const STATUS_BADGE_CLASSES: Record<ShipmentStatus, string> = {
   CREATED: 'bg-slate-100 text-slate-700',
   STAGED: 'bg-indigo-50 text-indigo-700',
   IN_TRANSIT: 'bg-sky-50 text-sky-700',
+  OUT_FOR_DELIVERY: 'bg-amber-50 text-amber-700',
   DELAYED: 'bg-rose-50 text-rose-700',
   DELIVERED: 'bg-emerald-50 text-emerald-700',
 };

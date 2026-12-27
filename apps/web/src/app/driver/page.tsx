@@ -1,15 +1,37 @@
 'use client';
 
 import React, { useState } from 'react';
-import { CheckCircle2, ClipboardCheck, MapPin, PackageCheck } from 'lucide-react';
+import { CheckCircle2, ClipboardCheck, MapPin, PackageCheck, Route } from 'lucide-react';
 import { UserRole } from '@routesphere/shared';
 import { RoleGuard } from '@/components/role-guard';
-import { DriverStop, INITIAL_DRIVER_STOPS } from '@/lib/mock-data';
+import { INITIAL_DRIVER_STOPS } from '@/lib/mock-data';
 import { proofOfDeliverySchema } from '@/lib/schemas';
 
+type DriverStopStatus = 'PENDING' | 'ARRIVED' | 'PICKED_UP' | 'OUT_FOR_DELIVERY' | 'DELIVERED';
+
+interface EnhancedDriverStop {
+  id: string;
+  sequence: number;
+  shipmentId: string;
+  trackingId: string;
+  facilityOrCustomer: string;
+  address: string;
+  window: string;
+  status: DriverStopStatus;
+  packages: number;
+  distanceKm: number;
+}
+
+const INITIAL_ENHANCED_STOPS: EnhancedDriverStop[] = INITIAL_DRIVER_STOPS.map(
+  (stop, index) => ({
+    ...stop,
+    distanceKm: [14.2, 22.8, 8.5][index] ?? 10.0,
+  })
+);
+
 export default function DriverPage() {
-  const [stops, setStops] = useState<DriverStop[]>(INITIAL_DRIVER_STOPS);
-  const [selectedStopId, setSelectedStopId] = useState<string>(INITIAL_DRIVER_STOPS[1].id);
+  const [stops, setStops] = useState<EnhancedDriverStop[]>(INITIAL_ENHANCED_STOPS);
+  const [selectedStopId, setSelectedStopId] = useState<string>(INITIAL_ENHANCED_STOPS[1].id);
   const [recipientName, setRecipientName] = useState('');
   const [signatureCode, setSignatureCode] = useState('');
   const [condition, setCondition] = useState<'INTACT' | 'MINOR_DAMAGE' | 'REFUSED'>('INTACT');
@@ -17,7 +39,7 @@ export default function DriverPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [podSuccess, setPodSuccess] = useState<string | null>(null);
 
-  const handleStatusChange = (stopId: string, nextStatus: DriverStop['status']) => {
+  const handleStatusChange = (stopId: string, nextStatus: DriverStopStatus) => {
     setStops((prev) =>
       prev.map((s) => (s.id === stopId ? { ...s, status: nextStatus } : s))
     );
@@ -55,24 +77,83 @@ export default function DriverPage() {
     setNotes('');
   };
 
+  const completedCount = stops.filter((s) => s.status === 'DELIVERED').length;
+  const remainingCount = stops.length - completedCount;
+  const totalDistanceKm = stops.reduce((sum, s) => sum + s.distanceKm, 0).toFixed(1);
+
   return (
     <RoleGuard pathname="/driver" requiredRoles={[UserRole.DRIVER, UserRole.FLEET_ADMIN]}>
       <div className="mx-auto max-w-6xl space-y-6">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900">
             <PackageCheck className="h-6 w-6 text-sky-600" aria-hidden="true" />
-            Driver Task Interface
+            Delivery Agent Workspace
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Manage assigned route stops, update arrival status, and capture proof of delivery.
+            Shift progress, prioritized route stops, status updates, and proof-of-delivery capture.
           </p>
         </div>
+
+        {/* Shift KPIs */}
+        <section aria-label="Shift KPIs" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <p className="text-xs font-medium text-slate-500">Assigned Stops</p>
+            <p className="mt-1 text-2xl font-bold text-slate-900">{stops.length}</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <p className="text-xs font-medium text-slate-500">Completed</p>
+            <p className="mt-1 text-2xl font-bold text-emerald-700">{completedCount}</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <p className="text-xs font-medium text-slate-500">Remaining</p>
+            <p className="mt-1 text-2xl font-bold text-sky-700">{remainingCount}</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <p className="text-xs font-medium text-slate-500">Route Distance</p>
+            <p className="mt-1 text-2xl font-bold text-slate-900">{totalDistanceKm} km</p>
+          </div>
+        </section>
+
+        {/* Mini Route Map */}
+        <section
+          aria-label="Mini Route Map"
+          className="rounded-xl border border-slate-200 bg-slate-900 p-4 text-white shadow-sm"
+        >
+          <div className="mb-2 flex items-center justify-between text-xs text-slate-300">
+            <span className="flex items-center gap-1.5 font-semibold">
+              <Route className="h-4 w-4 text-sky-400" aria-hidden="true" />
+              Active Route Sequence (RT-BAY-04)
+            </span>
+            <span>Unit VEH-204</span>
+          </div>
+          <svg viewBox="0 0 600 90" className="h-20 w-full" role="img" aria-label="Driver stop sequence map">
+            <line x1="60" y1="45" x2="540" y2="45" stroke="#334155" strokeWidth="4" />
+            {stops.map((stop, idx) => {
+              const x = 100 + idx * 200;
+              const isSelected = stop.id === selectedStopId;
+              const fill =
+                stop.status === 'DELIVERED'
+                  ? '#10b981'
+                  : isSelected
+                    ? '#38bdf8'
+                    : '#94a3b8';
+              return (
+                <g key={stop.id}>
+                  <circle cx={x} cy="45" r={isSelected ? 12 : 9} fill={fill} />
+                  <text x={x} y="75" textAnchor="middle" fill="#cbd5e1" fontSize="11">
+                    #{stop.sequence} {stop.shipmentId}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </section>
 
         <div className="grid gap-6 lg:grid-cols-5">
           {/* Assigned Stops */}
           <section aria-label="Assigned Stops" className="space-y-3 lg:col-span-3">
             <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
-              Assigned Route Stops
+              Prioritized Stop List
             </h2>
             {stops.map((stop) => (
               <article
@@ -84,7 +165,7 @@ export default function DriverPage() {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <span className="font-mono text-xs font-semibold text-sky-700">
-                      Stop #{stop.sequence} &bull; {stop.shipmentId}
+                      Stop #{stop.sequence} &bull; {stop.shipmentId} &bull; {stop.distanceKm} km
                     </span>
                     <h3 className="mt-0.5 text-base font-semibold text-slate-900">
                       {stop.facilityOrCustomer}
@@ -99,12 +180,12 @@ export default function DriverPage() {
                     className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                       stop.status === 'DELIVERED'
                         ? 'bg-emerald-50 text-emerald-700'
-                        : stop.status === 'ARRIVED'
-                          ? 'bg-sky-50 text-sky-700'
-                          : 'bg-slate-100 text-slate-700'
+                        : stop.status === 'PENDING'
+                          ? 'bg-slate-100 text-slate-700'
+                          : 'bg-sky-50 text-sky-700'
                     }`}
                   >
-                    {stop.status}
+                    {stop.status.replace(/_/g, ' ')}
                   </span>
                 </div>
 
@@ -112,26 +193,38 @@ export default function DriverPage() {
                   <span>
                     Window: <strong>{stop.window}</strong> &bull; {stop.packages} packages
                   </span>
-                  <div className="flex gap-2">
-                    {stop.status === 'PENDING' && (
+                  {stop.status !== 'DELIVERED' && (
+                    <div className="flex flex-wrap gap-1.5">
                       <button
                         type="button"
                         onClick={() => handleStatusChange(stop.id, 'ARRIVED')}
-                        className="rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 font-medium text-sky-700 hover:bg-sky-100"
+                        className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-medium text-slate-700 hover:bg-slate-100"
                       >
-                        Mark Arrived
+                        Arrived
                       </button>
-                    )}
-                    {stop.status !== 'DELIVERED' && (
+                      <button
+                        type="button"
+                        onClick={() => handleStatusChange(stop.id, 'PICKED_UP')}
+                        className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-medium text-slate-700 hover:bg-slate-100"
+                      >
+                        Picked Up
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleStatusChange(stop.id, 'OUT_FOR_DELIVERY')}
+                        className="rounded-md border border-sky-200 bg-sky-50 px-2 py-1 font-medium text-sky-700 hover:bg-sky-100"
+                      >
+                        Out for Delivery
+                      </button>
                       <button
                         type="button"
                         onClick={() => setSelectedStopId(stop.id)}
-                        className="rounded-lg bg-slate-900 px-2.5 py-1 font-medium text-white hover:bg-slate-800"
+                        className="rounded-md bg-slate-900 px-2.5 py-1 font-medium text-white hover:bg-slate-800"
                       >
-                        Capture POD
+                        Delivered / POD
                       </button>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </div>
               </article>
             ))}

@@ -14,15 +14,16 @@ import {
 
 export default function SignupPage() {
   const router = useRouter();
-  const { signup } = useAuth();
+  const { registerAccount } = useAuth();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [role, setRole] = useState<UserRole>(UserRole.CUSTOMER);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const parsed = signupSchema.safeParse({
       fullName,
@@ -43,12 +44,18 @@ export default function SignupPage() {
     }
 
     setErrors({});
-    signup({
-      name: parsed.data.fullName,
-      email: parsed.data.email,
-      role: parsed.data.role,
-    });
-    router.push(ROLE_DEFAULT_ROUTE[parsed.data.role]);
+    setSubmitting(true);
+    try {
+      const created = await registerAccount({
+        name: parsed.data.fullName,
+        email: parsed.data.email,
+        password: parsed.data.password,
+        role: parsed.data.role,
+      });
+      router.push(ROLE_DEFAULT_ROUTE[created.role]);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -56,7 +63,7 @@ export default function SignupPage() {
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         <h1 className="text-2xl font-bold text-slate-900">Create RouteSphere Account</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Register with a role to access dispatch, driver, warehouse, tracking, or fleet tools.
+          Your account ID is bound to the role you select below.
         </p>
 
         <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
@@ -69,7 +76,7 @@ export default function SignupPage() {
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="Elena Vance"
+              placeholder="Jordan Lee"
               aria-invalid={Boolean(errors.fullName)}
               aria-describedby={errors.fullName ? 'signup-name-error' : undefined}
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
@@ -90,7 +97,7 @@ export default function SignupPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="elena@routesphere.local"
+              placeholder="jordan@example.com"
               aria-invalid={Boolean(errors.email)}
               aria-describedby={errors.email ? 'signup-email-error' : undefined}
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
@@ -114,7 +121,7 @@ export default function SignupPage() {
             >
               {USER_ROLE_VALUES.map((r) => (
                 <option key={r} value={r}>
-                  {USER_ROLE_LABELS[r]} ({r})
+                  {USER_ROLE_LABELS[r]}
                 </option>
               ))}
             </select>
@@ -163,10 +170,11 @@ export default function SignupPage() {
 
           <button
             type="submit"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-500"
+            disabled={submitting}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-500 disabled:opacity-60"
           >
             <UserPlus className="h-4 w-4" aria-hidden="true" />
-            Create Account
+            {submitting ? 'Creating Account...' : 'Create Account'}
           </button>
         </form>
 
