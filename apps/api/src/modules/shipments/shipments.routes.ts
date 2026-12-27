@@ -1,6 +1,8 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { UserRole } from '@routesphere/shared';
+import { shipmentRepository } from '../../db/shipment-repository';
 import { sendSuccess } from '../../lib/envelope';
+import { getCallerDriverId, getDriverAssignedShipmentIds } from '../../services/security/location-privacy';
 import { AuthenticatedUser, requireAuth, requireRole } from '../../middleware/auth';
 import { validateBody, validateQuery } from '../../middleware/validate';
 import {
@@ -25,11 +27,24 @@ shipmentsRouter.use(requireAuth);
 shipmentsRouter.get(
   '/',
   validateQuery(listShipmentsQuerySchema),
-  (_req: Request, res: Response) => {
-    const user = res.locals.user as AuthenticatedUser;
-    const query = res.locals.query;
-    const { items, pagination } = listShipments(user, query);
-    sendSuccess(res, 200, items, pagination);
+  async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const user = res.locals.user as AuthenticatedUser;
+      const query = res.locals.query;
+      if (process.env.DATABASE_URL) {
+        const driverId = user.role === UserRole.DRIVER ? getCallerDriverId(user) : null;
+        const driverShipments = driverId
+          ? getDriverAssignedShipmentIds(user.tenantId, driverId)
+          : null;
+        const { items, pagination } = await shipmentRepository.list(user, query, driverShipments);
+        sendSuccess(res, 200, items, pagination);
+        return;
+      }
+      const { items, pagination } = listShipments(user, query);
+      sendSuccess(res, 200, items, pagination);
+    } catch (err) {
+      next(err);
+    }
   }
 );
 

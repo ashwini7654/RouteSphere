@@ -14,4 +14,4 @@
 4. **Confirm Zero Backlog:** Verify `routesphere_dispatch_failed_jobs_depth` returns to `0`.
 
 ## Preventive Controls
-- Idempotency keys prevent duplicate customer notifications during replay; tested in [incident-simulation.test.ts](file:///e:/Assesment/10_RouteSphere/apps/api/src/test/incident-simulation.test.ts).
+- Idempotency keys prevent duplicate customer notifications during replay; tested in [incident-simulation.test.ts](../../apps/api/src/test/incident-simulation.test.ts).

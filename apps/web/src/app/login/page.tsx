@@ -6,10 +6,9 @@ import { useRouter } from 'next/navigation';
 import { LogIn, ShieldCheck } from 'lucide-react';
 import {
   ROLE_DEFAULT_ROUTE,
-  SEEDED_DEMO_ACCOUNTS,
   useAuth,
 } from '@/lib/auth-context';
-import { loginSchema, USER_ROLE_LABELS } from '@/lib/schemas';
+import { loginSchema } from '@/lib/schemas';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -127,30 +126,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="mt-6 border-t border-slate-100 pt-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Quick-fill demo accounts
-          </p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {SEEDED_DEMO_ACCOUNTS.map((acct) => (
-              <button
-                key={acct.id}
-                type="button"
-                onClick={() => {
-                  setEmail(acct.email);
-                  setPassword('Password123!');
-                  setErrors({});
-                  setAuthError(null);
-                }}
-                className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
-              >
-                {USER_ROLE_LABELS[acct.role]}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <p className="mt-5 text-center text-xs text-slate-600">
+        <p className="mt-6 text-center text-xs text-slate-600">
           Need an account?{' '}
           <Link href="/signup" className="font-semibold text-sky-700 hover:underline">
             Create a RouteSphere account

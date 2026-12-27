@@ -44,9 +44,16 @@ export default function HomePage() {
   return (
     <div className="mx-auto max-w-6xl space-y-8">
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900">
-          RouteSphere
-        </h1>
+        <div className="flex items-center gap-3.5">
+          <img
+            src="/routesphere-logo.png"
+            alt="RouteSphere logo"
+            className="h-12 w-12 rounded-xl object-cover shadow-sm"
+          />
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+            RouteSphere
+          </h1>
+        </div>
         <p className="mt-2 max-w-2xl text-sm text-slate-600">
           Unified logistics command center for dispatchers, delivery agents, warehouse operators,
           customers, and fleet administrators. Sign in to open your role-specific workspace.

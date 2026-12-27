@@ -13,4 +13,4 @@
 2. **Route Fallback:** If `route-service` is degraded, dispatchers continue manual stop sequencing in `apps/api` without blocking shipment state transitions.
 
 ## Preventive Controls
-- Automated regression tests in [incident-simulation.test.ts](file:///e:/Assesment/10_RouteSphere/apps/api/src/test/incident-simulation.test.ts) and [test_tracking_and_ai.py](file:///e:/Assesment/10_RouteSphere/services/tracking-service/tests/test_tracking_and_ai.py).
+- Automated regression tests in [incident-simulation.test.ts](../../apps/api/src/test/incident-simulation.test.ts) and [test_tracking_and_ai.py](../../services/tracking-service/tests/test_tracking_and_ai.py).

@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Truck, Wrench } from 'lucide-react';
 import { UserRole } from '@routesphere/shared';
 import { RoleGuard } from '@/components/role-guard';
+import { fetchFleetVehiclesWithFallback } from '@/lib/api-client';
 import { FleetVehicle, INITIAL_FLEET_VEHICLES } from '@/lib/mock-data';
 
 const MAINTENANCE_BADGE: Record<FleetVehicle['maintenanceStatus'], string> = {
@@ -13,7 +15,11 @@ const MAINTENANCE_BADGE: Record<FleetVehicle['maintenanceStatus'], string> = {
 };
 
 export default function FleetPage() {
-  const [vehicles] = useState<FleetVehicle[]>(INITIAL_FLEET_VEHICLES);
+  const { data: vehicles = INITIAL_FLEET_VEHICLES } = useQuery({
+    queryKey: ['fleet-vehicles'],
+    queryFn: async () => (await fetchFleetVehiclesWithFallback()).items,
+    initialData: INITIAL_FLEET_VEHICLES,
+  });
   const [statusFilter, setStatusFilter] = useState<'ALL' | FleetVehicle['maintenanceStatus']>(
     'ALL'
   );

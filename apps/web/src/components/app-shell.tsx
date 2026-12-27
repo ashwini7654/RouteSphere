@@ -80,9 +80,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Menu className="h-5 w-5" />
             </button>
             <Link href="/" className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-sky-400">
-                <Truck className="h-5 w-5" aria-hidden="true" />
-              </span>
+              <img
+                src="/routesphere-logo.png"
+                alt="RouteSphere logo"
+                className="h-9 w-9 rounded-lg object-cover shadow-sm"
+              />
               <span className="text-lg font-bold tracking-tight text-slate-900">
                 RouteSphere
               </span>

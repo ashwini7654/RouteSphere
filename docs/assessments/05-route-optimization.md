@@ -51,7 +51,7 @@ pytest -v
 
 ## 3. AI Data & Knowledge Pipeline (`POST /api/v1/pipeline/ingest`)
 
-- **Sample Dataset & Provenance:** [sample_logistics_docs_v1.json](file:///e:/Assesment/10_RouteSphere/services/route-service/data/sample_logistics_docs_v1.json) (`dataset_version: "1.0.0"`, synthetic RouteSphere SOPs including intentional duplicate, empty, and malformed records).
+- **Sample Dataset & Provenance:** [sample_logistics_docs_v1.json](../../services/route-service/data/sample_logistics_docs_v1.json) (`dataset_version: "1.0.0"`, synthetic RouteSphere SOPs including intentional duplicate, empty, and malformed records).
 - **Transformation Steps:**
   1. **Typed Validation (`RawLogisticsDocument`):** Rejects malformed records cleanly into `skipped_malformed`.
   2. **Normalization:** Collapses whitespace and skips empty content.

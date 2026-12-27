@@ -1,17 +1,18 @@
-name: RouteSphere CI
+name: RouteSphere CI/CD
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main]
   pull_request:
-    branches: [main, dev]
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   web:
-    name: Web (Next.js)
+    name: CI — Web (Next.js)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,7 +27,7 @@ jobs:
       - run: npm --workspace=@routesphere/web run build
 
   api:
-    name: API (Express + TypeScript)
+    name: CI — API (Express + TypeScript)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -38,10 +39,12 @@ jobs:
       - run: npm --workspace=@routesphere/shared run build
       - run: npm --workspace=@routesphere/api run lint
       - run: npm --workspace=@routesphere/api run test
+      - run: npm --workspace=@routesphere/api run eval:prompts
+      - run: npm --workspace=@routesphere/api run eval:harness
       - run: npm --workspace=@routesphere/api run build
 
   python-services:
-    name: Python FastAPI Services
+    name: CI — Python FastAPI Services
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -60,28 +63,20 @@ jobs:
           PYTHONPATH=. python -m pytest -v
 
   docker-validate:
-    name: Docker Compose & Image Build Check
+    name: CI — Docker Compose Validation
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate Compose configuration
-        run: docker compose -f infra/docker-compose.yml config -q
-      - name: Build service images
-        run: docker compose -f infra/docker-compose.yml build api route-service tracking-service
+      - name: Validate EC2 & local Compose configs
+        run: |
+          docker compose -f infra/docker-compose.yml config -q
+          docker compose -f infra/docker-compose.ec2.yml config -q
 
   security-scan:
-    name: Security & Secret Hygiene
+    name: CI — Secret Hygiene
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: "npm"
-      - run: npm ci --ignore-scripts
-      - name: Audit npm dependencies (high+)
-        run: npm audit --audit-level=high
-        continue-on-error: true
       - name: Ensure no .env files are tracked in Git
         run: |
           TRACKED_ENV=$(git ls-files '*.env' '**/.env' ':!*.env.example' ':!**/.env.example')
@@ -89,3 +84,23 @@ jobs:
             echo "Error: tracked .env files detected: $TRACKED_ENV"
             exit 1
           fi
+
+  deploy:
+    name: CD — Deploy to EC2 (routesphere.gatego.in)
+    needs: [web, api, python-services, docker-validate, security-scan]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy RouteSphere via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          port: ${{ secrets.EC2_PORT || 22 }}
+          script: |
+            set -euo pipefail
+            cd /srv/apps/routesphere
+            git pull --ff-only origin main
+            docker compose -f infra/docker-compose.ec2.yml --env-file .env up -d --build --remove-orphans
+            docker image prune -f

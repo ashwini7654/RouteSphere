@@ -6,6 +6,10 @@ import { AppShell } from '@/components/app-shell';
 export const metadata: Metadata = {
   title: 'RouteSphere',
   description: 'Fleet, Shipment, Dispatch & Real-Time Delivery Tracking Platform',
+  icons: {
+    icon: '/routesphere-logo.png',
+    apple: '/routesphere-logo.png',
+  },
 };
 
 export default function RootLayout({

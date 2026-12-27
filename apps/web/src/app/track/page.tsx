@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { CheckCircle2, Clock, MapPin, Search } from 'lucide-react';
+import { lookupTrackingWithFallback } from '@/lib/api-client';
 import { TRACKED_SHIPMENTS_BY_ID, TrackedShipment } from '@/lib/mock-data';
 import { trackingLookupSchema } from '@/lib/schemas';
 
@@ -13,7 +14,7 @@ export default function TrackPage() {
     TRACKED_SHIPMENTS_BY_ID['TRK-90421']
   );
 
-  const performLookup = (rawId: string) => {
+  const performLookup = async (rawId: string) => {
     setNotFoundError(null);
     const parsed = trackingLookupSchema.safeParse({ trackingId: rawId });
     if (!parsed.success) {
@@ -23,7 +24,7 @@ export default function TrackPage() {
 
     setValidationError(null);
     const normalized = parsed.data.trackingId.toUpperCase();
-    const match = TRACKED_SHIPMENTS_BY_ID[normalized];
+    const match = await lookupTrackingWithFallback(normalized);
     if (!match) {
       setShipment(null);
       setNotFoundError(`No shipment found for tracking ID "${normalized}".`);
@@ -34,7 +35,7 @@ export default function TrackPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    performLookup(trackingInput);
+    void performLookup(trackingInput);
   };
 
   return (
@@ -84,7 +85,7 @@ export default function TrackPage() {
         </form>
 
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-          <span>Sample IDs:</span>
+          <span>Active Tracking IDs:</span>
           {Object.keys(TRACKED_SHIPMENTS_BY_ID).map((id) => (
             <button
               key={id}

@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Compass, MapPin, Navigation, Search, Signal } from 'lucide-react';
 import { UserRole } from '@routesphere/shared';
 import { RoleGuard } from '@/components/role-guard';
+import { fetchShipmentsWithFallback } from '@/lib/api-client';
 import {
   INITIAL_DISPATCH_SHIPMENTS,
   SIMULATED_GPS_MARKERS,
@@ -29,7 +30,7 @@ export default function DispatchPage() {
 
   const { data: shipments = INITIAL_DISPATCH_SHIPMENTS } = useQuery({
     queryKey: ['dispatch-shipments'],
-    queryFn: async () => INITIAL_DISPATCH_SHIPMENTS,
+    queryFn: async () => (await fetchShipmentsWithFallback()).items,
     initialData: INITIAL_DISPATCH_SHIPMENTS,
   });
 

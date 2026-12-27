@@ -6,9 +6,9 @@ This document describes the PostgreSQL schema, concurrency/idempotency guarantee
 
 ## 1. Migrations & Seed Files
 
-- [infra/db/migrations/001_initial_schema.sql](file:///e:/Assesment/10_RouteSphere/infra/db/migrations/001_initial_schema.sql) — Core operational tables, foreign keys, `CHECK` constraints, `UNIQUE` constraints, indexes, and `set_updated_at()` triggers.
-- [infra/db/migrations/002_ai_pgvector.sql](file:///e:/Assesment/10_RouteSphere/infra/db/migrations/002_ai_pgvector.sql) — Enables `pgvector` (`CREATE EXTENSION IF NOT EXISTS vector;`) and creates `knowledge_documents` and `knowledge_chunks` with `embedding vector(1536)` and an HNSW cosine index.
-- [infra/db/seeds/001_seed.sql](file:///e:/Assesment/10_RouteSphere/infra/db/seeds/001_seed.sql) — Synthetic seed data for 2 tenants (`tenant-alpha`, `tenant-beta`), all 5 user roles, vehicles, drivers, shipments, route plans, out-of-order GPS events, and role-scoped knowledge documents.
+- [infra/db/migrations/001_initial_schema.sql](../../infra/db/migrations/001_initial_schema.sql) — Core operational tables, foreign keys, `CHECK` constraints, `UNIQUE` constraints, indexes, and `set_updated_at()` triggers.
+- [infra/db/migrations/002_ai_pgvector.sql](../../infra/db/migrations/002_ai_pgvector.sql) — Enables `pgvector` (`CREATE EXTENSION IF NOT EXISTS vector;`) and creates `knowledge_documents` and `knowledge_chunks` with `embedding vector(1536)` and an HNSW cosine index.
+- [infra/db/seeds/001_seed.sql](../../infra/db/seeds/001_seed.sql) — Synthetic seed data for 2 tenants (`tenant-alpha`, `tenant-beta`), all 5 user roles, vehicles, drivers, shipments, route plans, out-of-order GPS events, and role-scoped knowledge documents.
 
 Run migrations against a PostgreSQL + `pgvector` instance:
 
@@ -27,7 +27,7 @@ npm --workspace=@routesphere/api run db:migrate
    - Primary key `(tenant_id, vehicle_id)`.
    - Uses conditional upsert (`WHERE EXCLUDED.recorded_at >= vehicle_latest_positions.recorded_at`) inside a transaction so late, out-of-order GPS pings are preserved in `gps_events` without overwriting a newer vehicle position.
 3. **Local / CI Fallback:**
-   - [pool.ts](file:///e:/Assesment/10_RouteSphere/apps/api/src/db/pool.ts) and [gps-repository.ts](file:///e:/Assesment/10_RouteSphere/apps/api/src/db/gps-repository.ts) gracefully fall back to in-memory execution when `DATABASE_URL` is unset or unreachable, keeping `GET /ready` (`database: "in-memory-fallback"`) and automated tests operational without a local Postgres daemon.
+   - [pool.ts](../../apps/api/src/db/pool.ts) and [gps-repository.ts](../../apps/api/src/db/gps-repository.ts) gracefully fall back to in-memory execution when `DATABASE_URL` is unset or unreachable, keeping `GET /ready` (`database: "in-memory-fallback"`) and automated tests operational without a local Postgres daemon.
 
 ---
 

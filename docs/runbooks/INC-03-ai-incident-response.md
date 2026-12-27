@@ -11,4 +11,4 @@
 4. **Unsafe Tool Proposal:** Inspect `mcpAuditLogs` / `aiApprovalProposals` by `correlationId`, reject pending proposals via `/api/v1/ai/proposals/:id/approve` (`REJECTED`), and confirm no write side effects occurred.
 
 ## Preventive Controls
-- `npm run eval:prompts`, `npm run eval:harness`, and [incident-simulation.test.ts](file:///e:/Assesment/10_RouteSphere/apps/api/src/test/incident-simulation.test.ts).
+- `npm run eval:prompts`, `npm run eval:harness`, and [incident-simulation.test.ts](../../apps/api/src/test/incident-simulation.test.ts).

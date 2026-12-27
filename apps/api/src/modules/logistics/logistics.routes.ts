@@ -4,6 +4,7 @@ import { AppError, sendSuccess } from '../../lib/envelope';
 import { AuthenticatedUser, requireAuth, requireRole } from '../../middleware/auth';
 import { validateBody } from '../../middleware/validate';
 import { store } from '../../repositories/store';
+import { pythonServicesClient } from '../../services/clients/python-services.client';
 import {
   assertSameTenant,
   getCallerDriverId,
@@ -250,9 +251,46 @@ routesRouter.post(
     sendSuccess(res, 201, route);
   }
 );
+routesRouter.post(
+  '/optimize',
+  requireRole(UserRole.DISPATCHER, UserRole.FLEET_ADMIN),
+  async (req, res, next) => {
+    try {
+      const requestId = res.locals.requestId as string | undefined;
+      const result = await pythonServicesClient.optimizeRoute(req.body, requestId);
+      sendSuccess(res, 200, result);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 export const trackingEventsRouter = Router();
 trackingEventsRouter.use(requireAuth);
+trackingEventsRouter.get('/shipments/:shipmentId/eta', async (req, res, next) => {
+  try {
+    const user = res.locals.user as AuthenticatedUser;
+    const shipment = findOrThrow(
+      user,
+      store.shipments,
+      String(req.params.shipmentId),
+      'SHIPMENT_NOT_FOUND',
+      'Shipment'
+    );
+    const destLat = req.query.destLat ? Number(req.query.destLat) : 37.7749;
+    const destLng = req.query.destLng ? Number(req.query.destLng) : -122.4194;
+    const requestId = res.locals.requestId as string | undefined;
+    const eta = await pythonServicesClient.getShipmentEta(
+      shipment.id,
+      destLat,
+      destLng,
+      requestId
+    );
+    sendSuccess(res, 200, eta);
+  } catch (err) {
+    next(err);
+  }
+});
 trackingEventsRouter.get('/', (req, res) => {
   const user = res.locals.user as AuthenticatedUser;
   const shipmentId = req.query.shipmentId ? String(req.query.shipmentId) : undefined;

@@ -6,10 +6,10 @@ This document summarizes RouteSphere's OpenAPI specifications, Postman collectio
 
 ## 1. Machine-Readable API & Tool Contracts
 
-- **Express Core & AI API (OpenAPI 3.1):** [routesphere.openapi.yaml](file:///e:/Assesment/10_RouteSphere/docs/openapi/routesphere.openapi.yaml)
-- **Python FastAPI Services (OpenAPI 3.1):** [python-services.openapi.yaml](file:///e:/Assesment/10_RouteSphere/docs/openapi/python-services.openapi.yaml)
-- **Postman Collection (v2.1):** [routesphere.postman_collection.json](file:///e:/Assesment/10_RouteSphere/docs/openapi/routesphere.postman_collection.json)
-- **MCP Tool Schemas (JSON Schema):** [mcp-tools.schema.json](file:///e:/Assesment/10_RouteSphere/docs/openapi/mcp-tools.schema.json)
+- **Express Core & AI API (OpenAPI 3.1):** [routesphere.openapi.yaml](../../docs/openapi/routesphere.openapi.yaml)
+- **Python FastAPI Services (OpenAPI 3.1):** [python-services.openapi.yaml](../../docs/openapi/python-services.openapi.yaml)
+- **Postman Collection (v2.1):** [routesphere.postman_collection.json](../../docs/openapi/routesphere.postman_collection.json)
+- **MCP Tool Schemas (JSON Schema):** [mcp-tools.schema.json](../../docs/openapi/mcp-tools.schema.json)
 
 ---
 

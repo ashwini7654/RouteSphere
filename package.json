@@ -13,11 +13,15 @@
     "build": "npm --workspace=@routesphere/shared run build && npm --workspace=@routesphere/api run build && npm --workspace=@routesphere/web run build",
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
+    "test:e2e": "playwright test",
     "eval:prompts": "npm --workspace=@routesphere/api run eval:prompts",
     "eval:harness": "npm --workspace=@routesphere/api run eval:harness"
   },
   "engines": {
     "node": ">=20.0.0",
     "npm": ">=10.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
   }
 }
