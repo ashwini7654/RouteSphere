@@ -27,6 +27,16 @@ describe('RouteSphere Frontend — Assessment 01', () => {
   });
 
   it('renders the main dispatcher dashboard and customer tracking path', async () => {
+    window.localStorage.setItem(
+      'routesphere_auth_session',
+      JSON.stringify({
+        id: 'USR-001',
+        name: 'Alex Morgan',
+        email: 'dispatcher@routesphere.local',
+        role: UserRole.DISPATCHER,
+      })
+    );
+
     const user = userEvent.setup();
     renderWithProviders(<DispatchPage />);
 

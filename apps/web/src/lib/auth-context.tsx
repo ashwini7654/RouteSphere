@@ -121,15 +121,8 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-const DEFAULT_DEMO_USER: AuthUser = {
-  id: 'USR-001',
-  name: 'Alex Morgan',
-  email: 'dispatcher@routesphere.local',
-  role: UserRole.DISPATCHER,
-};
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(DEFAULT_DEMO_USER);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {

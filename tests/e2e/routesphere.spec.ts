@@ -1,8 +1,16 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('RouteSphere End-to-End Journeys', () => {
-  test('renders dispatcher console and supports shipment search filtering', async ({ page }) => {
+  test('requires authentication before accessing dispatcher console', async ({ page }) => {
     await page.goto('/dispatch');
+    await expect(page.getByRole('heading', { name: /Sign in required/i })).toBeVisible();
+    await page.getByRole('link', { name: /Go to Sign In/i }).click();
+    await expect(page).toHaveURL(/\/login/);
+
+    await page.getByRole('button', { name: /^Dispatcher$/i }).click();
+    await page.getByRole('button', { name: /Sign In/i }).click();
+    await expect(page).toHaveURL(/\/dispatch/);
+
     await expect(page.getByRole('heading', { name: /Dispatcher Console/i })).toBeVisible();
     await expect(page.getByText('SHP-1042').first()).toBeVisible();
 

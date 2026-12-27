@@ -8,7 +8,7 @@ import {
 } from './mock-data';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-const AUTH_STORAGE_KEY = 'routesphere.auth.v1';
+const AUTH_STORAGE_KEY = 'routesphere_auth_session';
 
 export function getStoredAccessToken(): string | undefined {
   if (typeof window === 'undefined') return undefined;
